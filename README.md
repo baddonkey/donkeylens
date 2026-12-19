@@ -1,6 +1,6 @@
 # DonkeyLens
 
-<img src="assets/brand02.png" alt="DonkeyLens logo: a donkey with a camera lens over one eye" width="66.67%">
+<img src="assets/brand02.png" alt="DonkeyLens logo: a donkey with a camera lens over one eye" width="25%">
 
 Find photos by their metadata or by describing what they show. DonkeyLens is a
 local-first desktop app for searching and browsing large photo and video
