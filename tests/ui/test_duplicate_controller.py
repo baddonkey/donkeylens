@@ -600,6 +600,7 @@ def test_duplicate_controller_ai_disabled_scans_exact_and_reports_skipped_visual
     settings = SettingsModel(tmp_path / "settings.json")
     options = json.loads(settings.duplicateSettingsJson)
     options.update({"likely": False, "visual": True})
+    settings.setAiEnabled(False)
     settings.setDuplicateSettings(json.dumps(options))
     controller = DuplicateController(db_path, settings, is_other_busy=lambda: False)
     controller.attach(images, folders, "")
@@ -717,7 +718,7 @@ def test_duplicate_controller_removal_failures_and_cleanup_warnings_saved_in_rep
     # Assert
     assert target in contents and "Permission denied" in contents
     assert "Cache cleanup failed: Cache is unavailable" in contents
-    assert controller.report == "Moved 0 file(s) to the Recycle Bin."
+    assert controller.report == "No files moved to the Recycle Bin.\ntarget.jpg: Permission denied"
     controller.detach()
     folders.close()
     images.close()

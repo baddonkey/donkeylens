@@ -240,8 +240,8 @@ the same labels apply only to that folder.
 ### Starting an index scan
 
 In Basic mode, click **Scan** next to a folder to incrementally re-index it,
-refresh its sidecar tags, build missing previews, and run an incremental AI scan
-when AI features are enabled. The folder status changes to **SCANNING** and the
+refresh its sidecar tags, build missing previews, and index new or changed images
+for AI search when **AI Features** are enabled. The folder status changes to **SCANNING** and the
 progress panel appears in the bottom-right corner of the tab.
 
 Use **Full Scan** to force every file to be re-processed, refresh sidecar tags,
@@ -315,7 +315,7 @@ is empty and its status reads **Idle**.
 - **"Previews"** — preview-cache phase, started by the **Build
   Previews** button on a folder row.
 - **"AI-Scan"** — CLIP image-vector phase, started directly in Expert mode or
-  as the final phase of a Basic workflow.
+  as the final phase of a Basic workflow when AI features are enabled.
 
 Each active column contains:
 
@@ -393,7 +393,8 @@ when results are ready.
 
 ### AI semantic search
 
-When **AI Features** are enabled in **Settings**, the search bar shows an
+**AI Features** are enabled by default on supported platforms, unless previously
+turned off in **Settings**. When enabled, the search bar shows an
 **EXIF / AI / Hybrid** toggle. Switch to **AI** mode to search by meaning instead of
 exact metadata terms.
 
@@ -411,8 +412,11 @@ In AI mode:
   - **Broad**: most permissive (score >= 0.18)
 
 AI search requires CLIP vectors to exist for the target images.
-Build them with **AI-Scan** (or **AI Full Scan**) in the
-**Indexed Folders** tab. AI-Scan uses each image's cached preview when one
+Basic folder scans build them automatically when AI features are enabled.
+To index for AI search without rescanning metadata, use **AI-Scan** or
+**AI Full Scan** in **Expert** mode. The first scan that needs the AI model may
+download it. GPU acceleration and optional runtimes such as CUDA remain
+opt-in. AI-Scan uses each image's cached preview when one
 exists. Otherwise it reads the original, rendering RAW photos from their
 embedded preview and videos from a representative frame. RAW photos and videos
 that an earlier version skipped get their AI data the next time **AI-Scan**
@@ -1396,9 +1400,13 @@ pending and skipped groups are not applied.
 *Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)*
 
 The application rechecks file and sidecar fingerprints immediately before
-moving them and requires a keeper to remain available. Overlapping groups with
-conflicting choices are rejected. Completed removals are stored as entries in
-the Recycle Bin.
+moving them and requires a keeper to remain available. If the same file is
+marked for the Recycle Bin in multiple groups, or marked in one group and kept
+in another, the affected groups are not moved. The status names the first
+problem; **Open error report** lists the full paths. To move a file, mark it
+in only one group and **Skip** any other reviewed group that conflicts with
+that choice, then click **Apply reviewed** again. Completed removals are stored
+as entries in the Recycle Bin.
 
 Set **Retention for future removals** under **Settings > Recycle Bin**:
 7, 30, or 90 days, or **Until emptied manually** for no automatic expiry.
@@ -1538,8 +1546,8 @@ been securely erased; normal file deletion can leave recoverable disk blocks.
 
 ## 13. Custom Tags and Derivatives
 
-Tagging is optional for each database. Enable **Custom Tags** in Settings, then
-open the drawer from Search, Browse, or Sets with the tag button or **Ctrl+T**. Add
+**Custom Tags** are enabled by default unless turned off in Settings for that
+database. Open the drawer from Search, Browse, or Sets with the tag button or **Ctrl+T**. Add
 your own labels, append or replace a custom description, reuse remembered labels,
 and control which embedded keywords
 are included in derivative copies. There are no vocabulary lookups or AI tag

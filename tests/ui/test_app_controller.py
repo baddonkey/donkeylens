@@ -2152,7 +2152,7 @@ def test_selectResult_thumb_source_updates_synchronously(
     assert len(fired) == 1
 
 
-def test_app_controller_default_ai_disabled(
+def test_app_controller_uses_default_ai_setting(
     demo_db: tuple[Path, Path],
     tmp_path: Path,
 ) -> None:
@@ -2165,11 +2165,15 @@ def test_app_controller_default_ai_disabled(
         search_model,
         ExifListModel(),
         FolderListModel(),
+        settings_model,
     )
 
     # Assert
-    assert settings_model.aiEnabled is False
-    assert controller.aiEnabled is False
+    try:
+        assert settings_model.aiEnabled == settings_model.aiFeatureAvailable
+        assert controller.aiEnabled == settings_model.aiFeatureAvailable
+    finally:
+        controller.close()
 
     controller.close()
 
@@ -2314,9 +2318,11 @@ def test_refresh_sidecars_for_folder_starts_folder_maintenance(
     assert calls == [("refresh_sidecars", 7, "C:/photos")]
 
 
-def test_scan_folder_runs_basic_incremental_workflow_without_ai(
+@pytest.mark.parametrize("ai_enabled", [False, True])
+def test_scan_folder_runs_incremental_ai_phase_only_when_enabled(
     bare_controller: AppController,
     monkeypatch: pytest.MonkeyPatch,
+    ai_enabled: bool,
 ) -> None:
     # Arrange
     folder = SimpleNamespace(id=7, enabled=True)
@@ -2324,6 +2330,7 @@ def test_scan_folder_runs_basic_incremental_workflow_without_ai(
         get_by_id=lambda _folder_id: folder,
         close=lambda: None,
     )
+    bare_controller._ai_enabled = ai_enabled
     calls: list[tuple[str, int, bool | None]] = []
     monkeypatch.setattr(
         bare_controller,
@@ -2340,6 +2347,11 @@ def test_scan_folder_runs_basic_incremental_workflow_without_ai(
         "buildPreviewsForFolder",
         lambda folder_id: calls.append(("previews", folder_id, None)),
     )
+    monkeypatch.setattr(
+        bare_controller,
+        "_start_ai_scan",
+        lambda folder_id, *, force_rebuild: calls.append(("ai", folder_id, force_rebuild)),
+    )
 
     # Act
     bare_controller.scanFolder(7)
@@ -2352,13 +2364,15 @@ def test_scan_folder_runs_basic_incremental_workflow_without_ai(
         ("scan", 7, False),
         ("tags", 7, None),
         ("previews", 7, None),
-    ]
-    assert bare_controller.folderWorkflowRunning is False
+    ] + ([("ai", 7, False)] if ai_enabled else [])
+    assert bare_controller.folderWorkflowRunning is ai_enabled
 
 
+@pytest.mark.parametrize("outcome", ["finished", "failed", "canceled"])
 def test_full_rescan_all_runs_full_workflow_for_each_enabled_folder(
     bare_controller: AppController,
     monkeypatch: pytest.MonkeyPatch,
+    outcome: str,
 ) -> None:
     # Arrange
     folders = {
@@ -2394,18 +2408,23 @@ def test_full_rescan_all_runs_full_workflow_for_each_enabled_folder(
         "buildPreviewsForFolder",
         lambda folder_id: calls.append(("previews", folder_id, None)),
     )
-    monkeypatch.setattr(
-        bare_controller,
-        "_start_ai_scan",
-        lambda folder_id, *, force_rebuild: calls.append(
-            ("ai", folder_id, force_rebuild)
-        ),
-    )
+    def start_ai_scan(folder_id: int, *, force_rebuild: bool) -> None:
+        calls.append(("ai", folder_id, force_rebuild))
+        bare_controller._ai_scan_folder_id = folder_id
+        bare_controller._is_ai_scanning = True
+
+    monkeypatch.setattr(bare_controller, "_start_ai_scan", start_ai_scan)
 
     # Act
     bare_controller.fullRescanAllFolders()
-    for _stage in range(4):
+    for _stage in range(3):
         bare_controller._advance_folder_workflow()
+    if outcome == "finished":
+        bare_controller._on_ai_scan_finished(1, 0)
+    elif outcome == "failed":
+        bare_controller._on_ai_scan_failed("Model unavailable")
+    else:
+        bare_controller._on_ai_scan_canceled(0)
 
     # Assert
     assert calls == [
@@ -2414,12 +2433,11 @@ def test_full_rescan_all_runs_full_workflow_for_each_enabled_folder(
         ("clear", 7, None),
         ("previews", 7, None),
         ("ai", 7, True),
-        ("scan", 8, True),
-    ]
-    assert bare_controller.folderWorkflowRunning is True
+    ] + ([] if outcome == "canceled" else [("scan", 8, True)])
+    assert bare_controller.folderWorkflowRunning is (outcome != "canceled")
 
 
-def test_add_indexed_folder_runs_full_workflow_when_idle(
+def test_add_indexed_folder_runs_full_workflow_when_ai_is_enabled(
     bare_controller: AppController,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -2472,7 +2490,7 @@ def test_add_indexed_folder_runs_full_workflow_when_idle(
 
     # Act
     bare_controller.addIndexedFolder(QUrl.fromLocalFile(str(tmp_path)).toString())
-    for _stage in range(4):
+    for _stage in range(3):
         bare_controller._advance_folder_workflow()
 
     # Assert
