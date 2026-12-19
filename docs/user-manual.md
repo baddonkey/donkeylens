@@ -1,5 +1,7 @@
 # DonkeyLens User Manual
 
+![DonkeyLens logo: a donkey with a camera lens over one eye](../src/donkeylens/assets/brand01-logo.png)
+
 **DonkeyLens** lets you scan image folders, build a searchable index of all EXIF
 metadata, and instantly find any photo by camera model, lens, date, location, or any
 other tag — across thousands of images. Video files (MP4, MOV, AVI, MKV, WMV,

@@ -2038,11 +2038,12 @@ msgstr "Crear sutcartellas (mantegnair la structura)"
 
 #: QML
 msgid ""
-"Cross-platform image EXIF metadata\n"
-"search and indexing tool."
+"Browse your photo and video library and find photos by metadata or visual "
+"content. Search runs locally, including AI search."
 msgstr ""
-"Instrument multiplatforma per tschertgar\n"
-"e indexar metadata EXIF."
+"Sfeglia en tia collecziun da fotos e videos e chatta fotos tenor lur "
+"metadatas u lur cuntegn visual. Tut las tschertgas vegnan fatgas localmain, "
+"er quellas cun IA."
 
 #: QML
 msgid "Current folder (%1)"

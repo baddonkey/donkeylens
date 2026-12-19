@@ -2040,11 +2040,12 @@ msgstr "Créer des sous-dossiers (conserver l’arborescence)"
 
 #: QML
 msgid ""
-"Cross-platform image EXIF metadata\n"
-"search and indexing tool."
+"Browse your photo and video library and find photos by metadata or visual "
+"content. Search runs locally, including AI search."
 msgstr ""
-"Outil multiplateforme de recherche\n"
-"et d’indexation de métadonnées EXIF."
+"Parcourez votre photothèque et votre vidéothèque, et retrouvez des photos "
+"grâce à leurs métadonnées ou à leur contenu visuel. Toutes les recherches "
+"sont locales, y compris celles assistées par IA."
 
 #: QML
 msgid "Current folder (%1)"

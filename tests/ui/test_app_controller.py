@@ -640,6 +640,34 @@ def test_unlock_rejects_empty_password(
     controller.close()
 
 
+def test_about_dialog_when_opened_keeps_logo_and_description_inside(
+    qtbot: QtBot,
+    window: tuple[AppController, SearchListModel, QQuickWindow],
+) -> None:
+    # Arrange
+    _, _, root = window
+    dialog = root.findChild(QObject, "aboutDialog")
+    assert dialog is not None
+
+    # Act
+    assert QMetaObject.invokeMethod(dialog, "open")
+    logo = dialog.findChild(QQuickItem, "aboutBrandLogo")
+    assert logo is not None
+    content = dialog.property("contentItem")
+    assert isinstance(content, QQuickItem)
+
+    # Assert
+    qtbot.waitUntil(lambda: logo.isVisible() and logo.property("paintedWidth") > 0)
+    logo_center = logo.mapToItem(content, QPointF(logo.width() / 2, 0)).x()
+    assert logo_center == pytest.approx(content.width() / 2, abs=1)
+    layout = logo.parentItem()
+    assert layout is not None
+    description = next(item for item in layout.childItems() if item.property("text"))
+    assert description.width() <= content.width() + 1
+    assert description.property("contentWidth") <= description.width() + 1
+    assert QMetaObject.invokeMethod(dialog, "close")
+
+
 def test_main_menu_disabled_during_blocking_busy_operation(
     qtbot: QtBot,
     window: tuple[AppController, SearchListModel, QQuickWindow],

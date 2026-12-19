@@ -2039,11 +2039,11 @@ msgstr "Unterordner erstellen (Ordnerstruktur beibehalten)"
 
 #: QML
 msgid ""
-"Cross-platform image EXIF metadata\n"
-"search and indexing tool."
+"Browse your photo and video library and find photos by metadata or visual "
+"content. Search runs locally, including AI search."
 msgstr ""
-"Plattformübergreifendes Werkzeug zur\n"
-"Suche und Indizierung von Bild-EXIF-Metadaten."
+"Durchsuchen Sie Ihre Foto- und Videosammlung und finden Sie Fotos anhand "
+"ihrer Metadaten oder Bildinhalte. Auch die KI-Suche läuft lokal."
 
 #: QML
 msgid "Current folder (%1)"

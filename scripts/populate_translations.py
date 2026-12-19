@@ -238,8 +238,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Check": "Prüfen",
         "Not found": "Nicht gefunden",
         "Found \u2014 ExifTool %1": "Gefunden \u2014 ExifTool %1",        "License: MIT": "Lizenz: MIT",
-        "Cross-platform image EXIF metadata\nsearch and indexing tool.":
-            "Plattform\u00fcbergreifendes Werkzeug zur\nSuche und Indizierung von Bild-EXIF-Metadaten.",
+        "Browse your photo and video library and find photos by metadata or visual content. Search runs locally, including AI search.":
+            "Durchsuchen Sie Ihre Foto- und Videosammlung und finden Sie Fotos anhand ihrer Metadaten oder Bildinhalte. Auch die KI-Suche l\u00e4uft lokal.",
         "Permanently deletes all indexed images and folder records. This cannot be undone.":
             "L\u00f6scht dauerhaft alle indizierten Bilder und Ordnereintr\u00e4ge. Dies kann nicht r\u00fckg\u00e4ngig gemacht werden.",
         "This will permanently delete all indexed images and indexed folder records.\n\nAre you sure you want to continue?":
@@ -603,8 +603,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Not found": "Introuvable",
         "Found \u2014 ExifTool %1": "Trouv\u00e9 \u2014 ExifTool %1",
         "License: MIT": "Licence\u00a0: MIT",
-        "Cross-platform image EXIF metadata\nsearch and indexing tool.":
-            "Outil multiplateforme de recherche\net d\u2019indexation de m\u00e9tadonn\u00e9es EXIF.",
+        "Browse your photo and video library and find photos by metadata or visual content. Search runs locally, including AI search.":
+            "Parcourez votre phototh\u00e8que et votre vid\u00e9oth\u00e8que, et retrouvez des photos gr\u00e2ce \u00e0 leurs m\u00e9tadonn\u00e9es ou \u00e0 leur contenu visuel. Toutes les recherches sont locales, y compris celles assist\u00e9es par IA.",
         "Permanently deletes all indexed images and folder records. This cannot be undone.":
             "Supprime d\u00e9finitivement toutes les images index\u00e9es et les enregistrements de dossiers. Cette op\u00e9ration ne peut pas \u00eatre annul\u00e9e.",
         "This will permanently delete all indexed images and indexed folder records.\n\nAre you sure you want to continue?":
@@ -974,8 +974,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Not found": "Non trovato",
         "Found \u2014 ExifTool %1": "Trovato \u2014 ExifTool %1",
         "License: MIT": "Licenza: MIT",
-        "Cross-platform image EXIF metadata\nsearch and indexing tool.":
-            "Strumento multipiattaforma per la ricerca\ne l\u2019indicizzazione di metadati EXIF.",
+        "Browse your photo and video library and find photos by metadata or visual content. Search runs locally, including AI search.":
+            "Esplora la tua raccolta di foto e video e trova le foto in base ai metadati o al contenuto visivo. Tutte le ricerche vengono eseguite in locale, anche quelle con IA.",
         "Permanently deletes all indexed images and folder records. This cannot be undone.":
             "Elimina definitivamente tutte le immagini indicizzate e i record delle cartelle. Questa operazione non pu\u00f2 essere annullata.",
         "This will permanently delete all indexed images and indexed folder records.\n\nAre you sure you want to continue?":
@@ -1342,8 +1342,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Not found": "Betg chattà",
         "Found \u2014 ExifTool %1": "Chattà \u2014 ExifTool %1",
         "License: MIT": "Licenza: MIT",
-        "Cross-platform image EXIF metadata\nsearch and indexing tool.":
-            "Instrument multiplatforma per tschertgar\ne indexar metadata EXIF.",
+        "Browse your photo and video library and find photos by metadata or visual content. Search runs locally, including AI search.":
+            "Sfeglia en tia collecziun da fotos e videos e chatta fotos tenor lur metadatas u lur cuntegn visual. Tut las tschertgas vegnan fatgas localmain, er quellas cun IA.",
         "Permanently deletes all indexed images and folder records. This cannot be undone.":
             "Stizza definitivamente tuts ils maletgs indexads e las registraziuns da cartellas. Quai na po betg vegnir annull\u00e0.",
         "This will permanently delete all indexed images and indexed folder records.\n\nAre you sure you want to continue?":
