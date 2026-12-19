@@ -2032,11 +2032,12 @@ msgstr "Crea sottocartelle (mantieni la struttura delle cartelle)"
 
 #: QML
 msgid ""
-"Cross-platform image EXIF metadata\n"
-"search and indexing tool."
+"Browse your photo and video library and find photos by metadata or visual "
+"content. Search runs locally, including AI search."
 msgstr ""
-"Strumento multipiattaforma per la ricerca\n"
-"e l’indicizzazione di metadati EXIF."
+"Esplora la tua raccolta di foto e video e trova le foto in base ai metadati "
+"o al contenuto visivo. Tutte le ricerche vengono eseguite in locale, anche "
+"quelle con IA."
 
 #: QML
 msgid "Current folder (%1)"

@@ -802,15 +802,32 @@ ApplicationWindow {
 
     Dialog {
         id: aboutDialog
+        objectName: "aboutDialog"
         title: qsTr("About DonkeyLens")
         standardButtons: Dialog.Ok
         anchors.centerIn: Overlay.overlay
         width: 340
 
-        Label {
-            text: "DonkeyLens" + (_appVersion ? " v" + _appVersion : "") + "\n\n" +
-                  qsTr("Cross-platform image EXIF metadata\nsearch and indexing tool.") +
-                  "\n\n" + qsTr("License: MIT")
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            Image {
+                objectName: "aboutBrandLogo"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 120
+                Layout.preferredHeight: 120
+                source: "../../assets/brand01-logo.png"
+                fillMode: Image.PreserveAspectFit
+            }
+
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: "DonkeyLens" + (_appVersion ? " v" + _appVersion : "") + "\n\n" +
+                      qsTr("Browse your photo and video library and find photos by metadata or visual content. Search runs locally, including AI search.") +
+                      "\n\n" + qsTr("License: MIT")
+            }
         }
     }
 
