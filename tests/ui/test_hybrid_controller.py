@@ -110,6 +110,46 @@ def test_hybrid_controller_sorts_cached_ranking_without_requery(
     assert controller.searchError == ""
 
 
+def test_hybrid_controller_switch_cancels_inflight_ai_search(
+    qtbot: QtBot,
+    hybrid_controller: tuple[AppController, SearchListModel, list[str], list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    controller, model, paths, _ = hybrid_controller
+    encoding = Event()
+    release = Event()
+
+    class SlowTextEncoder:
+        def __init__(self, vector_repo: AiVectorBackend) -> None:
+            pass
+
+        def encode_text(self, text: str) -> np.ndarray:
+            encoding.set()
+            assert release.wait(10)
+            return np.full(512, 1 / np.sqrt(512), dtype=np.float32)
+
+    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.AiIndexerService", SlowTextEncoder)
+    controller.setAiSearchMode(True)
+    try:
+        controller.aiSearch("deer")
+        qtbot.waitUntil(encoding.is_set, timeout=10000)
+        ai_worker = controller._ai_search_worker
+        assert ai_worker is not None
+        controller.setHybridSearchMode(True)
+        controller.hybridSearch("Canon")
+        controller.hybridSearch('Nikon ai:="deer"')
+        with qtbot.assertNotEmitted(ai_worker.results_ready):
+            with qtbot.waitSignal(ai_worker.finished, timeout=10000):
+                release.set()
+        qtbot.waitUntil(lambda: not controller.isSearching, timeout=10000)
+    finally:
+        release.set()
+
+    assert controller.searchError == ""
+    assert controller.totalResults == 35
+    assert {model.get_path(row) for row in range(model.rowCount())} == set(paths[70:105])
+
+
 def test_hybrid_controller_ignores_database_timestamp_change_during_search(
     qtbot: QtBot,
     hybrid_controller: tuple[AppController, SearchListModel, list[str], list[str]],
