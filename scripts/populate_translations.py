@@ -1115,8 +1115,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "previews": "anteprime",
     },
     "rm": {
-        "Scan the selected folders for new images": "Scannar las cartellas tschernidas per novs maletgs",
-        "Scan all enabled folders for new images": "Scannar tut las cartellas activadas per novs maletgs",
+        "Scan the selected folders for new images": "Scannar las cartellas tschernidas per chattar novs maletgs",
+        "Scan all enabled folders for new images": "Scannar tut las cartellas activadas per chattar novs maletgs",
         "Hybrid": "Hybrid",
         "Search metadata and images…": "Tschertgar metadatas e maletgs…",
         "metadata AND visual match": "metadatas E correspundenza visuala",
