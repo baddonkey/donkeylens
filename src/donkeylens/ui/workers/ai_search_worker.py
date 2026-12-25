@@ -156,6 +156,8 @@ class AiSearchWorker(QThread):
                     rows = self._search(vector_repo, image_repo, image, source_row)
             else:
                 with self._session.repository(self._key) as vector_repo:
+                    if self.isInterruptionRequested():
+                        return
                     rows = self._search(vector_repo, image_repo)
             if not self.isInterruptionRequested():
                 self.results_ready.emit(rows, len(rows), [], self._serial)
@@ -375,6 +377,8 @@ class AiSearchWorker(QThread):
                         "AI index is empty. Run AI Full Scan for every indexed folder."
                     ))
                 query_vec = AiIndexerService(vector_repo).encode_text(query_text)
+                if self.isInterruptionRequested():
+                    return []
             order: _SearchOrder = {"stable_image_order": True} if image_query is not None else {}
             hits = vector_repo.search_filtered(
                 query_vec,

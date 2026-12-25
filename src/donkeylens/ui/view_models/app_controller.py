@@ -4568,8 +4568,12 @@ class AppController(QObject):
     def setHybridSearchMode(self, enabled: bool) -> None:
         if self._is_hybrid_search_mode == enabled:
             return
-        if enabled and self._is_ai_search_mode:
-            self.setAiSearchMode(False)
+        if enabled:
+            if self._is_ai_search_mode:
+                self.setAiSearchMode(False)
+            if self._ai_search_worker is not None:
+                self._ai_search_worker.requestInterruption()
+                self._ai_search_worker = None
         self._is_hybrid_search_mode = enabled
         self._search_coordinator.clear()
         self._search_coordinator.begin_secondary_search()

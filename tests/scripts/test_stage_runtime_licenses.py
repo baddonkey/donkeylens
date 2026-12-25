@@ -338,6 +338,63 @@ def test_upstream_package_license_files_classifier_and_valid_cache_returns_text(
     assert result == (cached_license,)
 
 
+def _write_cached_kernels_license(root: Path) -> Path:
+    cached_license = (
+        root
+        / "build"
+        / "license-cache"
+        / "python"
+        / "kernels"
+        / "0.19.3"
+        / "Apache-2.0.txt"
+    )
+    cached_license.parent.mkdir(parents=True)
+    cached_license.write_text(
+        "Apache License\n" + ("license text\n" * 1_000) + "END OF TERMS AND CONDITIONS\n",
+        encoding="utf-8",
+    )
+    return cached_license
+
+
+def test_upstream_package_license_files_legacy_license_field_returns_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    package = FakeDistribution(tmp_path, "kernels", "0.19.3")
+    del package.metadata["License-Expression"]
+    package.metadata["License"] = "Apache-2.0"
+    cached_license = _write_cached_kernels_license(tmp_path)
+    monkeypatch.setattr(stage_runtime_licenses, "REPO_ROOT", tmp_path)
+
+    # Act
+    result = stage_runtime_licenses._upstream_package_license_files(
+        _as_distribution(package)
+    )
+
+    # Assert
+    assert result == (cached_license,)
+
+
+def test_upstream_package_license_files_changed_legacy_license_raises_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    package = FakeDistribution(tmp_path, "kernels", "0.19.3")
+    del package.metadata["License-Expression"]
+    package.metadata["License"] = "Proprietary"
+    _write_cached_kernels_license(tmp_path)
+    monkeypatch.setattr(stage_runtime_licenses, "REPO_ROOT", tmp_path)
+
+    # Act / Assert
+    with pytest.raises(
+        stage_runtime_licenses.LicenseStagingError,
+        match="expected Apache-2.0 declaration for kernels 0.19.3",
+    ):
+        stage_runtime_licenses._upstream_package_license_files(
+            _as_distribution(package)
+        )
+
+
 def test_qt_license_files_wheel_build_version_falls_back_to_qt_release_tag(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -28,6 +28,15 @@ _QT_DISTRIBUTIONS = {
     "shiboken6",
 }
 _UPSTREAM_PACKAGE_LICENSES = {
+    "kernels": (
+        "Apache-2.0.txt",
+        "https://raw.githubusercontent.com/huggingface/kernels/v{version}/LICENSE",
+        "Apache-2.0",
+        "License :: OSI Approved :: Apache Software License",
+        "Apache License",
+        11_000,
+        "END OF TERMS AND CONDITIONS",
+    ),
     "sentencepiece": (
         "Apache-2.0.txt",
         "https://raw.githubusercontent.com/google/sentencepiece/v{version}/LICENSE",
@@ -200,9 +209,14 @@ def _upstream_package_license_files(package: Distribution) -> tuple[Path, ...]:
         minimum_size,
         required_text,
     ) = specification
-    declared_expression = package.metadata.get("License-Expression")
+    # Older metadata declares the SPDX identifier in the legacy License field.
+    declared_licenses = (
+        package.metadata.get_all("License-Expression")
+        or package.metadata.get_all("License")
+        or []
+    )
     declared_classifiers = package.metadata.get_all("Classifier") or []
-    if declared_expression != expression and classifier not in declared_classifiers:
+    if expression not in declared_licenses and classifier not in declared_classifiers:
         raise LicenseStagingError(
             f"expected {expression} declaration for {package.metadata['Name']} "
             f"{package.version}"
