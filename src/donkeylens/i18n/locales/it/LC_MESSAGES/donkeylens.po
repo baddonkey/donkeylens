@@ -3660,6 +3660,14 @@ msgstr ""
 msgid "← Select a folder to browse images"
 msgstr "← Seleziona una cartella per sfogliare le immagini"
 
+#: QML
+msgid "Scan all enabled folders for new images"
+msgstr "Scansiona tutte le cartelle abilitate per trovare nuove immagini"
+
+#: QML
+msgid "Scan the selected folders for new images"
+msgstr "Scansiona le cartelle selezionate per trovare nuove immagini"
+
 #~ msgid " images"
 #~ msgstr " immagini"
 

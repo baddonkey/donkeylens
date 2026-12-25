@@ -2941,6 +2941,22 @@ class AppController(QObject):
             return
         self._start_search_request(request.params, request.show_busy_ui, request.serial)
 
+    def _refresh_search_results(self) -> None:
+        """Rerun the active search after a folder operation changed the index.
+
+        Text AI results are refreshed with the AI query; a plain search would
+        replace them with metadata matches.
+        """
+        if (
+            self._has_ai_search_run
+            and self._results_use_ai_pipeline()
+            and self._image_search_query is None
+            and not self.imageSearchPending
+        ):
+            self._start_ai_search_worker(self._last_ai_query, self._last_ai_precision)
+            return
+        self._run_search()
+
     def _start_search_request(
         self, params: dict, show_busy_ui: bool, serial: int
     ) -> None:
@@ -3886,7 +3902,7 @@ class AppController(QObject):
         self, image_count: int, error_count: int, folder_name: str
     ) -> None:
         self._refresh_selected_tagging_state()
-        self._run_search()
+        self._refresh_search_results()
         if error_count:
             self._set_folder_operation_status(
                 folder_name,
@@ -3912,6 +3928,19 @@ class AppController(QObject):
             return
         folders = self._folder_repo.get_enabled_folders()
         self._queue_folder_workflows([folder.id for folder in folders], force=False)
+
+    @Slot()
+    def scanSearchFolders(self) -> None:
+        """Scan the folders selected in the search filter, or all enabled folders."""
+        if self._folder_repo is None:
+            return
+        selected = self._search_folder_filters
+        folder_ids = [
+            folder.id
+            for folder in self._folder_repo.get_enabled_folders()
+            if not selected or folder.path in selected
+        ]
+        self._queue_folder_workflows(folder_ids, force=False)
 
     @Slot()
     def fullRescanAllFolders(self) -> None:
@@ -4238,7 +4267,7 @@ class AppController(QObject):
             status_detail = _("{count} images indexed").format(count=count)
         self._load_formats()
         self._invalidate_folder_tree()
-        self.search(self._query_text)
+        self._refresh_search_results()
         self._set_folder_operation_status(
             completed_folder_name, _("Indexing"), status_detail
         )
@@ -4348,7 +4377,7 @@ class AppController(QObject):
         if not self._app_closing:
             self._is_canceling = False
             self.isCancelingChanged.emit()
-            self.search(self._query_text)
+            self._refresh_search_results()
             self._set_folder_operation_status(
                 canceled_folder_name,
                 _("Indexing"),
@@ -5018,8 +5047,10 @@ class AppController(QObject):
         completed_folder_name = self._ai_scan_folder_name
         was_full_rescan = self._ai_scan_is_full_rescan
         self._clear_ai_scan_state()
-        if self._is_hybrid_search_mode:
-            self._run_search()
+        if self._is_hybrid_search_mode or (
+            self._results_use_ai_pipeline() and self._image_search_query is None
+        ):
+            self._refresh_search_results()
         msg = _("{n} images vectorised").format(n=indexed)
         if errors:
             msg += "; " + _("{n} files could not be processed").format(n=errors)

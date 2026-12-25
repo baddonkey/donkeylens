@@ -9,9 +9,9 @@ collections on Windows, macOS, and Linux.
 [Download the latest release](https://github.com/baddonkey/donkeylens/releases) ·
 [Read the User Manual](docs/user-manual.md)
 
-[![Watch the DonkeyLens walkthrough: full-screen search, metadata, AI search, and Browse](docs/screenshots/donkeylens-demo-poster.png)](docs/screenshots/donkeylens-demo.mp4)
+[![Animated DonkeyLens walkthrough: indexed folders, metadata search, AI search, and Browse](docs/screenshots/donkeylens-demo.webp)](docs/screenshots/donkeylens-demo.mp4)
 
-*The demo and poster include photographs by © Giles Laurent, licensed CC BY-SA 4.0; see [screenshot attribution](docs/screenshots/README.md).*
+*Click the animation to open the video. The demo includes photographs by © Giles Laurent, licensed CC BY-SA 4.0; see [screenshot attribution](docs/screenshots/README.md).*
 
 ## What it does
 

@@ -11,6 +11,8 @@ LOCALES_DIR = Path(__file__).parent.parent / "src" / "donkeylens" / "i18n" / "lo
 # fmt: off
 TRANSLATIONS: dict[str, dict[str, str]] = {
     "de": {
+        "Scan the selected folders for new images": "Ausgewählte Ordner nach neuen Bildern scannen",
+        "Scan all enabled folders for new images": "Alle aktivierten Ordner nach neuen Bildern scannen",
         "Hybrid": "Hybrid",
         "Search metadata and images…": "Metadaten und Bilder durchsuchen…",
         "metadata AND visual match": "Metadaten UND visuelle Übereinstimmung",
@@ -372,6 +374,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "previews": "Vorschaubilder",
     },
     "fr": {
+        "Scan the selected folders for new images": "Analyser les dossiers sélectionnés pour trouver de nouvelles images",
+        "Scan all enabled folders for new images": "Analyser tous les dossiers activés pour trouver de nouvelles images",
         "Hybrid": "Hybride",
         "Search metadata and images…": "Rechercher dans les métadonnées et les images…",
         "metadata AND visual match": "métadonnées ET correspondance visuelle",
@@ -738,6 +742,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "previews": "aper\u00e7us",
     },
     "it": {
+        "Scan the selected folders for new images": "Scansiona le cartelle selezionate per trovare nuove immagini",
+        "Scan all enabled folders for new images": "Scansiona tutte le cartelle abilitate per trovare nuove immagini",
         "Hybrid": "Ibrida",
         "Search metadata and images…": "Cerca nei metadati e nelle immagini…",
         "metadata AND visual match": "metadati E corrispondenza visiva",
@@ -1109,6 +1115,8 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "previews": "anteprime",
     },
     "rm": {
+        "Scan the selected folders for new images": "Scannar las cartellas tschernidas per chattar novs maletgs",
+        "Scan all enabled folders for new images": "Scannar tut las cartellas activadas per chattar novs maletgs",
         "Hybrid": "Hybrid",
         "Search metadata and images…": "Tschertgar metadatas e maletgs…",
         "metadata AND visual match": "metadatas E correspundenza visuala",

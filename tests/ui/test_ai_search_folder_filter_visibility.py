@@ -89,6 +89,59 @@ def test_ai_search_mode_keeps_folder_filter_visible(
     assert folder_combo.property("visible") is True
 
 
+def test_search_scan_button_click_scans_only_selected_folder(
+    qtbot: QtBot,
+    folder_demo_db: tuple[Path, Path, Path, Path],
+) -> None:
+    # Arrange
+    db_path, base, alpha_dir, beta_dir = folder_demo_db
+    search_model = SearchListModel(cache_dir=base / "thumbs")
+    folder_model = FolderListModel()
+    controller = AppController(db_path, search_model, ExifListModel(), folder_model)
+    engine = QQmlApplicationEngine()
+    engine.addImageProvider("preview", PreviewImageProvider())
+    engine.addImageProvider("raw", RawImageProvider())
+    exif_model = ExifListModel()
+    settings_model = SettingsModel(base / "settings.json")
+    ctx = engine.rootContext()
+    ctx.setContextProperty("controller", controller)
+    ctx.setContextProperty("searchModel", search_model)
+    ctx.setContextProperty("exifModel", exif_model)
+    ctx.setContextProperty("folderListModel", folder_model)
+    ctx.setContextProperty("settingsModel", settings_model)
+    ctx.setContextProperty("thirdPartyLicensesHtml", "")
+    ctx.setContextProperty("userManualUrl", "")
+    engine.load(QUrl.fromLocalFile(str(_QML_PATH)))
+    root = engine.rootObjects()[0]
+    with qtbot.waitSignal(controller.totalResultsChanged, timeout=3000):
+        controller.unlock("")
+    for folder in (alpha_dir, beta_dir):
+        controller.addIndexedFolder(QUrl.fromLocalFile(str(folder)).toString())
+    qtbot.waitUntil(lambda: not controller.folderWorkflowRunning, timeout=30000)
+    _wait_for_folder_idle(qtbot, controller)
+    button = root.findChild(QQuickItem, "searchScanButton")
+    assert button is not None
+    qtbot.waitUntil(lambda: button.isVisible() and button.isEnabled(), timeout=5000)
+    rows = {Path(row.path): row.id for row in folder_model._rows}
+    controller.setSearchFolderFilter(
+        next(row.path for row in folder_model._rows if row.id == rows[beta_dir])
+    )
+    Image.new("RGB", (8, 8)).save(alpha_dir / "new_alpha.jpg")
+    Image.new("RGB", (8, 8)).save(beta_dir / "new_beta.jpg")
+
+    # Act
+    assert QMetaObject.invokeMethod(button, "click")
+    assert controller.folderWorkflowRunning
+    qtbot.waitUntil(lambda: not controller.folderWorkflowRunning, timeout=30000)
+    _wait_for_folder_idle(qtbot, controller)
+
+    # Assert
+    assert controller._repo is not None
+    indexed = {Path(path).name for path in controller._repo.get_all_stamps()}
+    assert "new_beta.jpg" in indexed
+    assert "new_alpha.jpg" not in indexed
+
+
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_image_search_replacement_and_escape_preserve_committed_query(
     qtbot: QtBot,

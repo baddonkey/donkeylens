@@ -569,6 +569,13 @@ any active filter; tick one or more folder names to restrict results to those
 folders only. Multiple folders can be selected simultaneously. Hovering over a
 folder name shows its full path as a tooltip.
 
+Click **Scan** next to the dropdown to look for new and changed images without
+leaving the Search tab. It scans the selected folders, or every enabled folder
+when **All folders** is active, and works like the **Scan** button in
+**Indexed Folders** (see [section 4](#4-indexed-folders--managing-your-library)).
+The button is also available when only one folder is indexed, and is disabled
+while another folder operation is running.
+
 > **Drive roots on Windows** — when an entire drive (e.g. `C:\`) is added as
 > an indexed folder it appears in the dropdown with a friendly label such as
 > **"OS (C:)"** (volume name + drive letter), rather than a blank entry.

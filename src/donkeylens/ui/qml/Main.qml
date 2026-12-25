@@ -1946,6 +1946,10 @@ ApplicationWindow {
                                 visible: root._indexedFolderCount > 1
                                 implicitHeight: 28
                                 implicitWidth: 170
+                                // Shrink before the row overflows in narrow windows.
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 110
+                                Layout.maximumWidth: implicitWidth
                                 font.pixelSize: 11
                                 model: []   // no model items; displayText is computed
 
@@ -1963,7 +1967,7 @@ ApplicationWindow {
 
                                 popup: Popup {
                                     y: folderMultiCombo.height + 2
-                                    width: folderMultiCombo.width
+                                    width: folderMultiCombo.implicitWidth
                                     padding: 6
                                     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
@@ -1997,6 +2001,28 @@ ApplicationWindow {
                                 }
 
                                 onActivated: {}  // prevent default single-select behavior
+                            }
+
+                            Button {
+                                id: searchScanButton
+                                objectName: "searchScanButton"
+                                readonly property var app: root._featureController
+                                visible: root._searchFolderList.length > 0
+                                implicitHeight: 34
+                                implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                                leftPadding: 10
+                                rightPadding: 10
+                                font.pixelSize: 11
+                                text: qsTr("Scan")
+                                enabled: !!searchScanButton.app && !searchScanButton.app.folderWorkflowRunning &&
+                                         !searchScanButton.app.isBusy && !searchScanButton.app.isIndexing &&
+                                         !searchScanButton.app.isBuildingPreviews && !searchScanButton.app.isAiScanning
+                                ToolTip.text: root._searchFolderFiltersArray.length > 0
+                                              ? qsTr("Scan the selected folders for new images")
+                                              : qsTr("Scan all enabled folders for new images")
+                                ToolTip.visible: hovered
+                                ToolTip.delay: 500
+                                onClicked: searchScanButton.app.scanSearchFolders()
                             }
 
                             Label {

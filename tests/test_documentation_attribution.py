@@ -20,10 +20,12 @@ CC_BY_SA_SCREENSHOTS = (
 CC0_SCREENSHOTS = ("08_gps_location_bar",)
 
 
-def _credit_after_screenshot(document: Path, screenshot: str) -> str:
+def _credit_after_screenshot(
+    document: Path, screenshot: str, suffix: str = ".png"
+) -> str:
     lines = document.read_text(encoding="utf-8").splitlines()
     image_line = next(
-        index for index, line in enumerate(lines) if f"{screenshot}.png)" in line
+        index for index, line in enumerate(lines) if f"{screenshot}{suffix})" in line
     )
     return " ".join(lines[image_line + 1 : image_line + 4])
 
@@ -84,12 +86,12 @@ def test_user_manual_photo_screenshots_credit_immediately_after_image() -> None:
                 assert "CC BY-SA 4.0" in credit
 
 
-def test_readme_demo_poster_credit_names_photographer_and_license() -> None:
+def test_readme_demo_animation_credit_names_photographer_and_license() -> None:
     # Arrange
     readme = REPO_ROOT / "README.md"
 
     # Act
-    credit = _credit_after_screenshot(readme, "donkeylens-demo-poster")
+    credit = _credit_after_screenshot(readme, "donkeylens-demo", ".webp")
 
     # Assert
     assert "Giles Laurent" in credit

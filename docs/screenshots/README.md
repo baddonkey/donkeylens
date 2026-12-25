@@ -27,6 +27,7 @@ license](https://creativecommons.org/licenses/by-sa/4.0/):
 - `21_search_by_image_results.png`
 - `donkeylens-demo-poster.png`
 - `donkeylens-demo.mp4`
+- `donkeylens-demo.webp`
 
 The demo video combines the indexed-folders screen with generated tall-window
 captures of a broad EXIF search, AI search mode, and the Browse tab. The search

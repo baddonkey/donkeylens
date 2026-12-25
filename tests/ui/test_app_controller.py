@@ -2465,6 +2465,73 @@ def test_full_rescan_all_runs_full_workflow_for_each_enabled_folder(
     assert bare_controller.folderWorkflowRunning is (outcome != "canceled")
 
 
+@pytest.mark.parametrize(
+    ("selected", "expected_ids"),
+    [
+        (set(), [7, 8, 9]),
+        ({"C:/b"}, [8]),
+        ({"C:/a", "C:/c"}, [7, 9]),
+        ({"C:/disabled"}, []),
+    ],
+)
+def test_scan_search_folders_scans_selection_or_all_enabled(
+    bare_controller: AppController,
+    monkeypatch: pytest.MonkeyPatch,
+    selected: set[str],
+    expected_ids: list[int],
+) -> None:
+    # Arrange
+    folders = {
+        folder_id: SimpleNamespace(id=folder_id, path=path, enabled=True)
+        for folder_id, path in ((7, "C:/a"), (8, "C:/b"), (9, "C:/c"))
+    }
+    bare_controller._folder_repo = SimpleNamespace(
+        get_enabled_folders=lambda: list(folders.values()),
+        get_by_id=folders.get,
+        close=lambda: None,
+    )
+    bare_controller._search_folder_filters = selected
+    scanned: list[tuple[int, bool]] = []
+
+    def scan_and_finish(folder: SimpleNamespace, *, force: bool) -> None:
+        scanned.append((folder.id, force))
+        bare_controller._finish_folder_workflow()
+
+    monkeypatch.setattr(bare_controller, "_start_managed_folder_indexing", scan_and_finish)
+
+    # Act
+    bare_controller.scanSearchFolders()
+
+    # Assert
+    assert scanned == [(folder_id, False) for folder_id in expected_ids]
+
+
+@pytest.mark.parametrize("ai_mode", [False, True])
+def test_folder_index_done_refreshes_results_with_active_search_mode(
+    bare_controller: AppController,
+    monkeypatch: pytest.MonkeyPatch,
+    ai_mode: bool,
+) -> None:
+    # Arrange
+    bare_controller._is_ai_search_mode = ai_mode
+    bare_controller._has_ai_search_run = ai_mode
+    bare_controller._last_ai_query = "forest" if ai_mode else ""
+    searches: list[str] = []
+    monkeypatch.setattr(
+        bare_controller,
+        "_start_ai_search_worker",
+        lambda query, _precision: searches.append(f"ai:{query}"),
+    )
+    monkeypatch.setattr(bare_controller, "_run_search", lambda: searches.append("metadata"))
+    monkeypatch.setattr(bare_controller, "_start_auto_thumbs", lambda _name="": None)
+
+    # Act
+    bare_controller._on_managed_folder_index_done(1)
+
+    # Assert
+    assert searches == (["ai:forest"] if ai_mode else ["metadata"])
+
+
 def test_add_indexed_folder_runs_full_workflow_when_ai_is_enabled(
     bare_controller: AppController,
     monkeypatch: pytest.MonkeyPatch,
