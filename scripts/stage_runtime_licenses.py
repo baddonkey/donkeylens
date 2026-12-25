@@ -210,11 +210,13 @@ def _upstream_package_license_files(package: Distribution) -> tuple[Path, ...]:
         required_text,
     ) = specification
     # Older metadata declares the SPDX identifier in the legacy License field.
-    declared_expression = package.metadata.get(
-        "License-Expression"
-    ) or package.metadata.get("License")
+    declared_licenses = (
+        package.metadata.get_all("License-Expression")
+        or package.metadata.get_all("License")
+        or []
+    )
     declared_classifiers = package.metadata.get_all("Classifier") or []
-    if declared_expression != expression and classifier not in declared_classifiers:
+    if expression not in declared_licenses and classifier not in declared_classifiers:
         raise LicenseStagingError(
             f"expected {expression} declaration for {package.metadata['Name']} "
             f"{package.version}"
