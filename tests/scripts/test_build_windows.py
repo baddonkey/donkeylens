@@ -27,6 +27,23 @@ def test_windows_installer_same_version_build_replaces_existing_product() -> Non
     assert "DowngradeErrorMessage" in upgrade.attrib
 
 
+def test_windows_installer_upgrade_overwrites_newer_bundled_files() -> None:
+    # Arrange
+    source = Path(__file__).resolve().parents[2] / "installer" / "donkeylens.wxs"
+    namespace = {"wix": "http://wixtoolset.org/schemas/v4/wxs"}
+
+    # Act
+    modes = [
+        prop.attrib["Value"]
+        for prop in ET.parse(source).getroot().findall("wix:Package/wix:Property", namespace)
+        if prop.attrib["Id"] == "REINSTALLMODE"
+    ]
+
+    # Assert: "a" installs files even over higher versions; the default "o"
+    # loses DLLs when an upgrade ships an older version than the installed one.
+    assert modes == ["amus"]
+
+
 def test_ffmpeg_assets_use_immutable_autobuild_release() -> None:
     # Arrange
     release_url = (

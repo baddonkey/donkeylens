@@ -40,6 +40,12 @@
         AllowSameVersionUpgrades="yes"
         DowngradeErrorMessage="A newer version of DonkeyLens is already installed." />
 
+    <!-- Always install our own files, whatever versions are already present.
+         With the default mode, Windows Installer skips a bundled DLL when the
+         installed copy has a higher version, then MajorUpgrade removes that
+         copy with the old product, leaving the DLL missing. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
+
     <!-- Embed all files in a single .cab inside the MSI -->
     <MediaTemplate EmbedCab="yes" />
 
