@@ -18,6 +18,7 @@ from PySide6.QtWebEngineQuick import QtWebEngineQuick
 from pytestqt.qtbot import QtBot
 from shiboken6 import delete as delete_qobject, isValid
 
+from donkeylens.ui.view_models import app_controller as app_controller_module
 from donkeylens.ui.view_models.app_controller import AppController
 
 # Disable the NSProcessInfo App-Nap activity assertion that IndexWorker /
@@ -139,6 +140,17 @@ def _drain_qthreads_after_test() -> Iterator[None]:
             thread.wait(5000)
         except RuntimeError:
             pass
+
+
+@pytest.fixture(autouse=True)
+def _stub_exiftool_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep unlock from launching ExifTool on the GUI thread.
+
+    ``AppController`` probes ``exiftool -ver`` synchronously on every unlock.
+    On a busy CI runner that process can take seconds, during which no signal
+    is delivered and ``waitSignal`` timeouts expire.
+    """
+    monkeypatch.setattr(app_controller_module, "get_exiftool_version", lambda: "test")
 
 
 def _retire_controllers(controllers: list[AppController]) -> None:

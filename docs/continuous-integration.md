@@ -144,8 +144,13 @@ python scripts/build_macos.py --arch arm64 --sign "Developer ID Application: You
 
 Windows needs Visual Studio C++ x64 Build Tools, WiX 6 with its UI extension,
 and 7-Zip. Linux needs a C compiler, `dpkg-deb`, and `rpmbuild`; macOS needs
-Xcode Command Line Tools. Builds download verified native sources and staging
-materials and need adequate free disk space. ExifTool and media tools are
+Xcode Command Line Tools. The Vec1 source and the license texts that packages omit
+are stored under `vendor/`, so tests and builds do not download them. After a
+dependency update, a build downloads missing license texts and prints a warning
+until they are added there; see `vendor/README.md`. The Windows build still
+downloads ExifTool, ImageMagick, and FFmpeg. Temporary download errors are retried
+up to three times; checksum mismatches fail immediately. Builds need adequate free
+disk space. ExifTool and media tools are
 bundled only in the MSI; Unix users install external tools separately.
 
 The Linux packages declare system OpenGL and EGL libraries as dependencies.

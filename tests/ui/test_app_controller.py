@@ -2093,7 +2093,7 @@ def test_close_late_search_result_does_not_restart_workers(
     qtbot: QtBot,
     bare_controller: AppController,
 ) -> None:
-    with qtbot.waitSignal(bare_controller.totalResultsChanged, timeout=5000):
+    with qtbot.waitSignal(bare_controller.totalResultsChanged, timeout=30_000):
         bare_controller.unlock(_TEST_PASSWORD)
     updates: list[bool] = []
     bare_controller.loadedResultsChanged.connect(lambda: updates.append(True))
@@ -2150,7 +2150,7 @@ def test_unlock_explicit_plaintext_opt_in_opens_database(
         # Act
         with qtbot.waitSignal(
             controller.isUnlockingChanged,
-            timeout=5000,
+            timeout=30_000,
             check_params_cb=lambda: not controller.isUnlocking,
         ):
             controller.unlock("")

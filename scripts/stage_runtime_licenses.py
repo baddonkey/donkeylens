@@ -8,7 +8,6 @@ import shutil
 import sysconfig
 import tempfile
 import tomllib
-import urllib.request
 from importlib.metadata import Distribution, PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Sequence
@@ -17,6 +16,11 @@ from urllib.error import HTTPError
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import Version
+
+try:
+    from release_downloads import fetch_bytes, warn_not_vendored
+except ModuleNotFoundError:
+    from scripts.release_downloads import fetch_bytes, warn_not_vendored
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "build" / "license-staged"
@@ -195,6 +199,27 @@ def _license_files(package: Distribution) -> tuple[Path, ...]:
     return tuple(sorted(set(files), key=lambda path: str(path).casefold()))
 
 
+def _stored_license(
+    relative: str, heading: str, minimum_size: int, required_text: str
+) -> Path | None:
+    """Return a valid vendored or previously downloaded text, if there is one."""
+    for root in (
+        REPO_ROOT / "vendor" / "licenses",
+        REPO_ROOT / "build" / "license-cache",
+    ):
+        path = root / relative
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if (
+            len(text.encode("utf-8")) >= minimum_size
+            and heading in text
+            and required_text in text
+        ):
+            return path
+    return None
+
+
 def _upstream_package_license_files(package: Distribution) -> tuple[Path, ...]:
     canonical_name = canonicalize_name(package.metadata["Name"])
     specification = _UPSTREAM_PACKAGE_LICENSES.get(canonical_name)
@@ -221,28 +246,14 @@ def _upstream_package_license_files(package: Distribution) -> tuple[Path, ...]:
             f"expected {expression} declaration for {package.metadata['Name']} "
             f"{package.version}"
         )
-    cache_dir = (
-        REPO_ROOT
-        / "build"
-        / "license-cache"
-        / "python"
-        / canonical_name
-        / package.version
-    )
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    target = cache_dir / filename
-    if target.is_file():
-        cached = target.read_text(encoding="utf-8", errors="replace")
-        if (
-            len(cached.encode("utf-8")) >= minimum_size
-            and heading in cached
-            and required_text in cached
-        ):
-            return (target,)
+    relative = f"python/{canonical_name}/{package.version}/{filename}"
+    stored = _stored_license(relative, heading, minimum_size, required_text)
+    if stored is not None:
+        return (stored,)
     url = url_template.format(version=package.version)
+    warn_not_vendored(relative, url)
     try:
-        with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
-            contents = response.read()
+        contents = fetch_bytes(url)
     except OSError as exc:
         raise LicenseStagingError(
             f"could not download {package.metadata['Name']} {package.version} "
@@ -258,6 +269,8 @@ def _upstream_package_license_files(package: Distribution) -> tuple[Path, ...]:
             f"downloaded license text is invalid: {package.metadata['Name']} "
             f"{package.version}"
         )
+    target = REPO_ROOT / "build" / "license-cache" / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     return (target,)
 
@@ -307,18 +320,13 @@ def _python_license_file() -> Path:
 
 
 def _qt_license_files(version: str) -> tuple[Path, ...]:
-    cache_dir = REPO_ROOT / "build" / "license-cache" / "qt" / version
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    files: list[Path] = []
     for filename, (expected_heading, minimum_size, required_text) in _QT_LICENSES.items():
-        target = cache_dir / filename
-        if target.is_file():
-            cached = target.read_text(encoding="utf-8", errors="replace")
-            if (
-                len(cached.encode("utf-8")) >= minimum_size
-                and expected_heading in cached
-                and required_text in cached
-            ):
-                continue
+        relative = f"qt/{version}/{filename}"
+        stored = _stored_license(relative, expected_heading, minimum_size, required_text)
+        if stored is not None:
+            files.append(stored)
+            continue
         contents: bytes | None = None
         last_not_found: HTTPError | None = None
         for source_tag in _qt_source_tags(version):
@@ -327,8 +335,8 @@ def _qt_license_files(version: str) -> tuple[Path, ...]:
                 f"{filename}?h={source_tag}"
             )
             try:
-                with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
-                    contents = response.read()
+                contents = fetch_bytes(url)
+                warn_not_vendored(relative, url)
                 break
             except HTTPError as exc:
                 if exc.code != 404:
@@ -353,30 +361,28 @@ def _qt_license_files(version: str) -> tuple[Path, ...]:
             raise LicenseStagingError(
                 f"downloaded Qt license text is invalid: {filename}"
             )
+        target = REPO_ROOT / "build" / "license-cache" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
-    return tuple(cache_dir / filename for filename in _QT_LICENSES)
+        files.append(target)
+    return tuple(files)
 
 
 def _libvips_license_files(version: str) -> tuple[Path, ...]:
-    cache_dir = REPO_ROOT / "build" / "license-cache" / "libvips" / version
-    cache_dir.mkdir(parents=True, exist_ok=True)
+    files: list[Path] = []
     for filename, (url_template, heading, minimum_size, required_template) in (
         _LIBVIPS_FILES.items()
     ):
-        target = cache_dir / filename
         required_text = required_template.format(version=version)
-        if target.is_file():
-            cached = target.read_text(encoding="utf-8", errors="replace")
-            if (
-                len(cached.encode("utf-8")) >= minimum_size
-                and heading in cached
-                and required_text in cached
-            ):
-                continue
+        relative = f"libvips/{version}/{filename}"
+        stored = _stored_license(relative, heading, minimum_size, required_text)
+        if stored is not None:
+            files.append(stored)
+            continue
         url = url_template.format(version=version)
+        warn_not_vendored(relative, url)
         try:
-            with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
-                contents = response.read()
+            contents = fetch_bytes(url)
         except OSError as exc:
             raise LicenseStagingError(
                 f"could not download libvips {version} compliance file: {filename}"
@@ -390,8 +396,11 @@ def _libvips_license_files(version: str) -> tuple[Path, ...]:
             raise LicenseStagingError(
                 f"downloaded libvips compliance file is invalid: {filename}"
             )
+        target = REPO_ROOT / "build" / "license-cache" / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
-    return tuple(cache_dir / filename for filename in _LIBVIPS_FILES)
+        files.append(target)
+    return tuple(files)
 
 
 def _write_libvips_source_notice(target: Path, version: str) -> None:

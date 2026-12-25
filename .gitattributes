@@ -1,3 +1,4 @@
 *.pdf binary
 *.png binary
 assets/wikidata/wikidata-visual-entities-v2.jsonl filter=lfs diff=lfs merge=lfs -text
+vendor/** -text

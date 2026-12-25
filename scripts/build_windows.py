@@ -31,7 +31,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -39,12 +38,14 @@ try:
     from audit_release_artifact import audit_release_payload
     from release_environment import ensure_release_environment
     from smoke_release import smoke_release
-    from build_vec1 import verify_staged_binary
+    from build_vec1 import copy_verified_source, verify_staged_binary
+    from release_downloads import download_to_path, fetch_bytes, warn_not_vendored
 except ModuleNotFoundError:
     from scripts.audit_release_artifact import audit_release_payload
     from scripts.release_environment import ensure_release_environment
     from scripts.smoke_release import smoke_release
-    from scripts.build_vec1 import verify_staged_binary
+    from scripts.build_vec1 import copy_verified_source, verify_staged_binary
+    from scripts.release_downloads import download_to_path, fetch_bytes, warn_not_vendored
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -90,13 +91,6 @@ _FFMPEG_BUILDS_SOURCE_URL = (
     f"{_FFMPEG_BUILDS_COMMIT}.zip"
 )
 _MEDIA_TOOLS_LAYOUT_VERSION = 1
-_VEC1_COMMIT = "803d64f73ba09b9a0ea338b5c621493ac857d1e3"
-_VEC1_SOURCE_URL = (
-    f"https://raw.githubusercontent.com/sqlite/sqlite/{_VEC1_COMMIT}/ext/vec1/vec1.c"
-)
-_VEC1_SOURCE_SHA256 = "2fdaf637bf06639780f4c26ee165dbdbaa50849362f87d86e8388537567a2701"
-_VEC1_HEADERS_URL = "https://www.sqlite.org/2025/sqlite-amalgamation-3510100.zip"
-_VEC1_HEADERS_SHA256 = "84a85d6a1b920234349f01720912c12391a4f0cb5cb998087e641dee3ef8ef2e"
 
 
 def fail(msg: str) -> None:
@@ -197,8 +191,7 @@ def stage_exiftool() -> Path:
     staged = REPO_ROOT / "build" / "exiftool-staged"
     version_file = staged / "VERSION.txt"
     ver_url = "https://exiftool.org/ver.txt"
-    with urllib.request.urlopen(ver_url, timeout=30) as resp:  # noqa: S310
-        version = resp.read().decode().strip()
+    version = fetch_bytes(ver_url, timeout=30).decode().strip()
     print(f"    Latest ExifTool version: {version}")
     if (
         (staged / "exiftool.exe").is_file()
@@ -216,8 +209,7 @@ def stage_exiftool() -> Path:
         f"exiftool-{version}_64.zip/download"
     )
     print(f"    Downloading {zip_url} ...")
-    with urllib.request.urlopen(zip_url, timeout=300) as resp:  # noqa: S310
-        data = resp.read()
+    data = fetch_bytes(zip_url, timeout=300)
 
     # Build and validate a complete replacement before publishing it.
     build_dir = REPO_ROOT / "build"
@@ -254,19 +246,21 @@ def stage_exiftool() -> Path:
 
 
 def _download_verified(url: str, destination: Path, expected_sha256: str) -> None:
-    digest = hashlib.sha256()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=300) as response:  # noqa: S310
-        with destination.open("wb") as output:
-            while chunk := response.read(1024 * 1024):
-                digest.update(chunk)
-                output.write(chunk)
-    actual_sha256 = digest.hexdigest()
+    actual_sha256 = download_to_path(url, destination)
     if actual_sha256 != expected_sha256:
         raise ValueError(
             f"SHA-256 mismatch for {url}: expected {expected_sha256}, "
             f"received {actual_sha256}"
         )
+
+
+def _stage_license(vendored: str, url: str, target: Path) -> None:
+    source = REPO_ROOT / "vendor" / "licenses" / vendored
+    if source.is_file():
+        shutil.copyfile(source, target)
+        return
+    warn_not_vendored(vendored, url)
+    download_to_path(url, target)
 
 
 def stage_vec1() -> Path:
@@ -295,17 +289,7 @@ def stage_vec1() -> Path:
     build_dir.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="vec1-build-", dir=build_dir) as work:
         root = Path(work)
-        source = root / "vec1.c"
-        headers = root / "headers.zip"
-        _download_verified(_VEC1_SOURCE_URL, source, _VEC1_SOURCE_SHA256)
-        _download_verified(_VEC1_HEADERS_URL, headers, _VEC1_HEADERS_SHA256)
-        include = root / "include"
-        include.mkdir()
-        with zipfile.ZipFile(headers) as archive:
-            for name in ("sqlite3.h", "sqlite3ext.h"):
-                (include / name).write_bytes(
-                    archive.read(f"sqlite-amalgamation-3510100/{name}")
-                )
+        copy_verified_source(root)
         binaries: list[bytes] = []
         for name in ("first", "second"):
             directory = root / name
@@ -339,17 +323,6 @@ def stage_vec1() -> Path:
             f'EXPECTED_SHA256 = "{digest}"\n', encoding="ascii"
         )
     return destination
-
-
-def _download_to_path(url: str, destination: Path) -> str:
-    digest = hashlib.sha256()
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url, timeout=300) as response:  # noqa: S310
-        with destination.open("wb") as output:
-            while chunk := response.read(1024 * 1024):
-                digest.update(chunk)
-                output.write(chunk)
-    return digest.hexdigest()
 
 
 def _safe_archive_path(name: str) -> PurePosixPath:
@@ -647,13 +620,29 @@ def stage_media_tools() -> Path:
             f"{_FFMPEG_BUILDS_COMMIT}/README.md"
         )
         btb_source_url = _FFMPEG_BUILDS_SOURCE_URL
-        for url, target in (
-            (image_license_url, licenses / "ImageMagick-LICENSE.txt"),
-            (ffmpeg_license_url, licenses / "FFmpeg-LGPL-2.1.txt"),
-            (btb_license_url, licenses / "FFmpeg-BUILDS-LICENSE.txt"),
-            (btb_readme_url, licenses / "FFmpeg-BUILDS-README.md"),
+        for vendored, url, target in (
+            (
+                f"imagemagick/{_IMAGEMAGICK_VERSION}/LICENSE.txt",
+                image_license_url,
+                licenses / "ImageMagick-LICENSE.txt",
+            ),
+            (
+                f"ffmpeg/{ffmpeg_revision}/LGPL-2.1.txt",
+                ffmpeg_license_url,
+                licenses / "FFmpeg-LGPL-2.1.txt",
+            ),
+            (
+                f"ffmpeg-builds/{_FFMPEG_BUILDS_COMMIT}/LICENSE.txt",
+                btb_license_url,
+                licenses / "FFmpeg-BUILDS-LICENSE.txt",
+            ),
+            (
+                f"ffmpeg-builds/{_FFMPEG_BUILDS_COMMIT}/README.md",
+                btb_readme_url,
+                licenses / "FFmpeg-BUILDS-README.md",
+            ),
         ):
-            _download_to_path(url, target)
+            _stage_license(vendored, url, target)
         _download_verified(
             _IMAGEMAGICK_SBOM_URL,
             licenses / "ImageMagick-SBOM.cdx.json",
@@ -664,14 +653,14 @@ def stage_media_tools() -> Path:
             licenses / "FFmpeg-BUILD-CHECKSUMS.sha256",
             _FFMPEG_CHECKSUMS_SHA256,
         )
-        build_source_sha256 = _download_to_path(
+        build_source_sha256 = download_to_path(
             btb_source_url, licenses / "FFmpeg-BUILDS-SOURCE.zip"
         )
 
         ffmpeg_source_url = (
             f"https://github.com/FFmpeg/FFmpeg/archive/{ffmpeg_revision}.tar.gz"
         )
-        source_sha256 = _download_to_path(
+        source_sha256 = download_to_path(
             ffmpeg_source_url, licenses / "FFmpeg-SOURCE.tar.gz"
         )
         (licenses / "FFmpeg-SOURCE-MANIFEST.txt").write_text(
