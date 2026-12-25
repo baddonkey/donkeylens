@@ -1,24 +1,24 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import runpy
 import subprocess
 import sys
 import types
-import zipfile
 from pathlib import Path
 
 import pytest
 
-from scripts import build_macos, build_vec1, build_windows
+from scripts import build_macos, build_vec1
 
 
-def test_vec1_pins_match_windows_source_and_headers() -> None:
-    assert build_vec1._SOURCE_URL == build_windows._VEC1_SOURCE_URL
-    assert build_vec1._SOURCE_SHA256 == build_windows._VEC1_SOURCE_SHA256
-    assert build_vec1._HEADERS_URL == build_windows._VEC1_HEADERS_URL
-    assert build_vec1._HEADERS_SHA256 == build_windows._VEC1_HEADERS_SHA256
+def test_copy_verified_source_vendored_files_match_pinned_digests(tmp_path: Path) -> None:
+    build_vec1.copy_verified_source(tmp_path)
+
+    assert (tmp_path / "vec1.c").is_file()
+    assert sorted(path.name for path in (tmp_path / "include").iterdir()) == [
+        "sqlite3.h", "sqlite3ext.h",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -37,14 +37,15 @@ def test_binary_name_platform_selection_returns_supported_extension(
     assert build_vec1.binary_name(system, machine) == expected
 
 
-def test_download_verified_bad_digest_rejected(
+def test_copy_verified_source_altered_file_rejected(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        build_vec1.urllib.request, "urlopen", lambda *_args, **_kwargs: io.BytesIO(b"bad")
-    )
+    (tmp_path / "vec1.c").write_bytes(b"altered")
+    monkeypatch.setattr(build_vec1, "_SOURCE_DIR", tmp_path)
+
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
-        build_vec1._download_verified("https://example.invalid", tmp_path / "source", "0" * 64)
+        build_vec1.copy_verified_source(tmp_path / "copy")
+    assert not (tmp_path / "copy").exists()
 
 
 @pytest.mark.parametrize(("system", "machine"), [("linux", "x86_64"), ("linux", "aarch64"), ("darwin", "arm64")])
@@ -55,14 +56,6 @@ def test_staged_vec1_supported_platform_hashes_final_binary(
     monkeypatch.setattr(build_vec1.platform, "machine", lambda: machine)
     commands: list[list[str]] = []
 
-    def download(url: str, destination: Path, expected: str) -> None:
-        if destination.suffix == ".zip":
-            with zipfile.ZipFile(destination, "w") as archive:
-                for header in ("sqlite3.h", "sqlite3ext.h"):
-                    archive.writestr(f"sqlite-amalgamation-3510100/{header}", header)
-        else:
-            destination.write_bytes(b"source")
-
     def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[bytes]:
         commands.append(command)
         if command[0] == "cc":
@@ -71,7 +64,6 @@ def test_staged_vec1_supported_platform_hashes_final_binary(
             Path(command[-1]).write_bytes(b"signed binary")
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(build_vec1, "_download_verified", download)
     monkeypatch.setattr(build_vec1.subprocess, "run", run)
     with build_vec1.staged_vec1(tmp_path, sign_identity="identity") as stage:
         assert stage is not None
@@ -95,14 +87,14 @@ def test_staged_vec1_supported_platform_hashes_final_binary(
         assert hidden == ["_vec1_release_hash"]
 
 
-def test_staged_vec1_unsupported_platform_rejects_release_without_download(
+def test_staged_vec1_unsupported_platform_rejects_release_before_copying_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(build_vec1.sys, "platform", "linux")
     monkeypatch.setattr(build_vec1.platform, "machine", lambda: "riscv64")
     monkeypatch.setattr(
-        build_vec1, "_download_verified",
-        lambda *_args: pytest.fail("unsupported platforms must not download Vec1"),
+        build_vec1, "copy_verified_source",
+        lambda *_args: pytest.fail("unsupported platforms must not prepare Vec1"),
     )
     with pytest.raises(RuntimeError, match="unavailable for release target"):
         with build_vec1.staged_vec1(tmp_path):
@@ -115,20 +107,11 @@ def test_staged_vec1_nonreproducible_compiler_output_rejected(
     monkeypatch.setattr(build_vec1.sys, "platform", "linux")
     monkeypatch.setattr(build_vec1.platform, "machine", lambda: "x86_64")
 
-    def download(_url: str, destination: Path, _expected: str) -> None:
-        if destination.suffix == ".zip":
-            with zipfile.ZipFile(destination, "w") as archive:
-                for header in ("sqlite3.h", "sqlite3ext.h"):
-                    archive.writestr(f"sqlite-amalgamation-3510100/{header}", header)
-        else:
-            destination.write_bytes(b"source")
-
     def run(command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[bytes]:
         output = Path(command[-1])
         output.write_bytes(output.parent.name.encode())
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(build_vec1, "_download_verified", download)
     monkeypatch.setattr(build_vec1.subprocess, "run", run)
     with pytest.raises(RuntimeError, match="not reproducible"), build_vec1.staged_vec1(tmp_path):
         pytest.fail("a nonreproducible binary must not be published")

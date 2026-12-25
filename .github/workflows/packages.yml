@@ -12,6 +12,8 @@ on:
       - 'scripts/release_environment.py'
       - 'scripts/audit_release_artifact.py'
       - 'scripts/stage_runtime_licenses.py'
+      - 'scripts/release_downloads.py'
+      - 'vendor/**'
       - 'hooks/**'
       - 'src/**'
       - 'pyproject.toml'

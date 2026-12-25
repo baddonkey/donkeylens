@@ -125,9 +125,10 @@ python scripts\stage_vec1_development.py
 ```
 
 On Linux or macOS, use `python scripts/stage_vec1_development.py` instead.
-This requires a native C compiler and downloads pinned, checksum-verified source
-files. Non-editable Python installations do not currently include the extension,
-so their AI features are unavailable; metadata search remains available.
+This requires a native C compiler; the pinned, checksum-verified source files are
+part of the checkout. Non-editable Python installations do not currently include
+the extension, so their AI features are unavailable; metadata search remains
+available.
 
 ### Command-line options
 

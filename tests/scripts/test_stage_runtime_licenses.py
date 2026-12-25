@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from scripts import stage_runtime_licenses
+from scripts import release_downloads, stage_runtime_licenses
 
 
 class FakeDistribution:
@@ -419,7 +419,7 @@ def test_qt_license_files_wheel_build_version_falls_back_to_qt_release_tag(
         ).encode("utf-8")
         return BytesIO(contents)
 
-    monkeypatch.setattr(stage_runtime_licenses.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(release_downloads.urllib.request, "urlopen", urlopen)
 
     # Act
     license_files = stage_runtime_licenses._qt_license_files("6.12.0.140")
@@ -546,4 +546,81 @@ def test_stage_runtime_licenses_pyvips_binary_adds_native_compliance_files(
     ).read_text(encoding="utf-8")
     assert "libvips-42.dll" in (libvips_dir / "NATIVE-FILES.sha256").read_text(
         encoding="ascii"
+    )
+
+
+def _vendored_versions(component: str) -> list[str]:
+    root = stage_runtime_licenses.REPO_ROOT / "vendor" / "licenses" / component
+    return sorted(path.name for path in root.iterdir())
+
+
+def _reject_download(url: str) -> bytes:
+    pytest.fail(f"a vendored license must not be downloaded: {url}")
+
+
+@pytest.mark.parametrize("name", sorted(stage_runtime_licenses._UPSTREAM_PACKAGE_LICENSES))
+def test_upstream_package_license_files_vendored_text_needs_no_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    # Arrange
+    monkeypatch.setattr(stage_runtime_licenses, "fetch_bytes", _reject_download)
+    versions = _vendored_versions(f"python/{name}")
+    assert versions
+
+    for version in versions:
+        package = FakeDistribution(tmp_path, name, version)
+        package.metadata.replace_header("License-Expression", "Apache-2.0")
+
+        # Act
+        files = stage_runtime_licenses._upstream_package_license_files(
+            _as_distribution(package)
+        )
+
+        # Assert
+        assert [path.parent.name for path in files] == [version]
+
+
+def test_shared_license_files_vendored_texts_need_no_download(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange
+    monkeypatch.setattr(stage_runtime_licenses, "fetch_bytes", _reject_download)
+
+    # Act
+    qt = [stage_runtime_licenses._qt_license_files(v) for v in _vendored_versions("qt")]
+    vips = [
+        stage_runtime_licenses._libvips_license_files(v)
+        for v in _vendored_versions("libvips")
+    ]
+
+    # Assert
+    assert qt and all(len(f) == len(stage_runtime_licenses._QT_LICENSES) for f in qt)
+    assert vips and all(len(f) == len(stage_runtime_licenses._LIBVIPS_FILES) for f in vips)
+
+
+def test_libvips_license_files_unvendored_version_downloads_once_and_warns(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Arrange
+    monkeypatch.setattr(stage_runtime_licenses, "REPO_ROOT", tmp_path)
+    urls: list[str] = []
+
+    def fetch(url: str) -> bytes:
+        urls.append(url)
+        for template, heading, size, required in stage_runtime_licenses._LIBVIPS_FILES.values():
+            if template.format(version="9.9.9") == url:
+                return f"{heading}\n{'x' * size}\n{required.format(version='9.9.9')}".encode()
+        raise AssertionError(url)
+
+    monkeypatch.setattr(stage_runtime_licenses, "fetch_bytes", fetch)
+
+    # Act
+    first = stage_runtime_licenses._libvips_license_files("9.9.9")
+    second = stage_runtime_licenses._libvips_license_files("9.9.9")
+
+    # Assert
+    assert first == second
+    assert len(urls) == len(stage_runtime_licenses._LIBVIPS_FILES)
+    assert "vendor/licenses/libvips/9.9.9/VERSIONS.properties is missing" in (
+        capsys.readouterr().out
     )

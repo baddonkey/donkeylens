@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import build_windows
+from scripts import build_windows, release_downloads
 
 
 def test_windows_installer_same_version_build_replaces_existing_product() -> None:
@@ -211,7 +211,7 @@ def test_download_verified_rejects_unexpected_digest(
 
     remaining = bytearray(data)
     monkeypatch.setattr(
-        build_windows.urllib.request,
+        release_downloads.urllib.request,
         "urlopen",
         lambda *_args, **_kwargs: Response(),
     )
@@ -318,3 +318,34 @@ def test_extract_ffmpeg_archive_rejects_path_traversal(tmp_path: Path) -> None:
     # Act / Assert
     with pytest.raises(ValueError, match="unsafe archive member path"):
         build_windows._extract_ffmpeg_archive(archive_path, tmp_path / "staged")
+
+
+def test_stage_license_vendored_text_copied_without_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    monkeypatch.setattr(
+        build_windows, "download_to_path",
+        lambda *_args: pytest.fail("a vendored license must not be downloaded"),
+    )
+    target = tmp_path / "LICENSE.txt"
+
+    # Act
+    build_windows._stage_license(
+        f"imagemagick/{build_windows._IMAGEMAGICK_VERSION}/LICENSE.txt",
+        "https://example.invalid/LICENSE",
+        target,
+    )
+
+    # Assert
+    assert "ImageMagick License" in target.read_text(encoding="utf-8")
+
+
+def test_vendored_media_licenses_match_pinned_versions() -> None:
+    licenses = build_windows.REPO_ROOT / "vendor" / "licenses"
+    revision = build_windows._FFMPEG_ARCHIVE.split("-g", 1)[1].split("-", 1)[0]
+    builds = licenses / "ffmpeg-builds" / build_windows._FFMPEG_BUILDS_COMMIT
+
+    assert (licenses / "ffmpeg" / revision / "LGPL-2.1.txt").is_file()
+    assert (builds / "LICENSE.txt").is_file()
+    assert (builds / "README.md").is_file()

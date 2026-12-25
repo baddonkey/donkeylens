@@ -8,17 +8,16 @@ import platform
 import subprocess
 import sys
 import tempfile
-import urllib.request
-import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-_COMMIT = "803d64f73ba09b9a0ea338b5c621493ac857d1e3"
-_SOURCE_URL = f"https://raw.githubusercontent.com/sqlite/sqlite/{_COMMIT}/ext/vec1/vec1.c"
-_SOURCE_SHA256 = "2fdaf637bf06639780f4c26ee165dbdbaa50849362f87d86e8388537567a2701"
-_HEADERS_URL = "https://www.sqlite.org/2025/sqlite-amalgamation-3510100.zip"
-_HEADERS_SHA256 = "84a85d6a1b920234349f01720912c12391a4f0cb5cb998087e641dee3ef8ef2e"
+_SOURCE_DIR = Path(__file__).resolve().parent.parent / "vendor" / "vec1"
+_SOURCE_SHA256 = {
+    "vec1.c": "2fdaf637bf06639780f4c26ee165dbdbaa50849362f87d86e8388537567a2701",
+    "include/sqlite3.h": "4340a24cda7bc436d62459c3c5237f67b9ab716ddca872faf8052d0ce0d97119",
+    "include/sqlite3ext.h": "ea81fb7bd05882e0e0b92c4d60f677b205f7f1fbf085f218b12f0b5b3f0b9e48",
+}
 STAGE_ENV = "DONKEYLENS_BUILD_VEC1_STAGE"
 
 
@@ -30,14 +29,15 @@ def binary_name(system: str, machine: str) -> str | None:
     return None
 
 
-def _download_verified(url: str, destination: Path, expected: str) -> None:
-    digest = hashlib.sha256()
-    with urllib.request.urlopen(url, timeout=300) as response, destination.open("wb") as output:
-        while chunk := response.read(1024 * 1024):
-            digest.update(chunk)
-            output.write(chunk)
-    if digest.hexdigest() != expected:
-        raise ValueError(f"SHA-256 mismatch for {url}")
+def copy_verified_source(destination: Path) -> None:
+    """Copy the vendored Vec1 source and SQLite headers after checking their digests."""
+    for relative, expected in _SOURCE_SHA256.items():
+        target = destination / relative
+        contents = (_SOURCE_DIR / target.name).read_bytes()
+        if hashlib.sha256(contents).hexdigest() != expected:
+            raise ValueError(f"SHA-256 mismatch for vendored Vec1 file: {target.name}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(contents)
 
 
 @contextmanager
@@ -51,16 +51,8 @@ def staged_vec1(build_dir: Path, *, sign_identity: str | None = None) -> Generat
     build_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="vec1-unix-", dir=build_dir) as work:
         root = Path(work)
-        source, headers = root / "vec1.c", root / "headers.zip"
-        _download_verified(_SOURCE_URL, source, _SOURCE_SHA256)
-        _download_verified(_HEADERS_URL, headers, _HEADERS_SHA256)
-        include = root / "include"
-        include.mkdir()
-        with zipfile.ZipFile(headers) as archive:
-            for header in ("sqlite3.h", "sqlite3ext.h"):
-                (include / header).write_bytes(
-                    archive.read(f"sqlite-amalgamation-3510100/{header}")
-                )
+        source, include = root / "vec1.c", root / "include"
+        copy_verified_source(root)
 
         outputs = []
         for index in range(2):
