@@ -3661,6 +3661,14 @@ msgstr ""
 msgid "← Select a folder to browse images"
 msgstr "← Tscherner ina cartella per navigar ils maletgs"
 
+#: QML
+msgid "Scan all enabled folders for new images"
+msgstr "Scannar tut las cartellas activadas per novs maletgs"
+
+#: QML
+msgid "Scan the selected folders for new images"
+msgstr "Scannar las cartellas tschernidas per novs maletgs"
+
 #~ msgid " images"
 #~ msgstr " maletgs"
 
