@@ -265,3 +265,65 @@ def test_hybrid_pools_duplicate_views_and_excludes_below_threshold(
     assert results.matches[0].path == matching
     assert results.matches[0].ai_score == pytest.approx(0.8)
     assert results.total_count == 1
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("Canon", ["both", "seen", "meta"]),
+        ('Canon ai:="deer"', ["both"]),
+        ("", ["seen", "both", "meta", "neither"]),
+    ],
+)
+def test_hybrid_photo_matches_narrow_whole_query_and_add_rank(
+    repo: ImageIndexRepository, tmp_path: Path, query: str, expected: list[str]
+) -> None:
+    # Arrange
+    paths = {
+        name: _insert(repo, tmp_path, f"{name}.jpg", text, 1609459200)
+        for name, text in (
+            ("meta", "Canon"), ("seen", "Nikon"), ("both", "Canon"),
+            ("neither", "Sony"), ("unlike", "Canon"),
+        )
+    }
+    repo.commit()
+    backend = _vector_backend([
+        (paths["unlike"], 0.9), (paths["both"], 0.8), (paths["seen"], 0.7),
+    ])
+    photo = [(paths["seen"], 0.95), (paths["both"], 0.9), (paths["meta"], 0.85), (paths["neither"], 0.83)]
+
+    # Act
+    results = build_hybrid_results(
+        repo, backend, query, np.ones(1) if query else None,
+        photo_matches=lambda allowed: [hit for hit in photo if hit[0] in allowed],
+    )
+
+    # Assert
+    assert [Path(match.path).stem for match in results.matches] == expected
+    assert results.total_count == len(expected)
+    assert {Path(path).stem for path in results.format_paths} == set(expected)
+    assert {Path(path).stem for path in results.facet_paths} == set(expected)
+
+
+def test_hybrid_photo_only_limits_to_closest_and_keeps_requested_sort(
+    repo: ImageIndexRepository, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    monkeypatch.setattr("donkeylens.data.hybrid_search._MAX_SEMANTIC_RESULTS", 2)
+    paths = [_insert(repo, tmp_path, f"{name}.jpg", "", 1609459200) for name in "abc"]
+    repo.commit()
+    scores = dict(zip(paths, (0.83, 0.84, 0.95), strict=True))
+
+    # Act
+    ranked, sorted_by_name = (
+        build_hybrid_results(
+            repo, _vector_backend([]), "", None, sort_by=sort_by,
+            photo_matches=lambda allowed: [(path, scores[path]) for path in allowed],
+        )
+        for sort_by in ("", "filename_asc")
+    )
+
+    # Assert
+    assert [match.path for match in ranked.matches] == [paths[2], paths[1]]
+    assert [match.path for match in sorted_by_name.matches] == [paths[1], paths[2]]
+    assert ranked.total_count == sorted_by_name.total_count == 3

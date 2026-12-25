@@ -494,7 +494,7 @@ def test_image_search_raw_reference_without_cache_renders_original(
         rendered.append(path)
         return Image.new("RGB", (36, 24), "green")
 
-    monkeypatch.setattr("donkeylens.ui.workers.ai_search_worker.render_preview", render)
+    monkeypatch.setattr("donkeylens.ui.workers.image_reference_search.render_preview", render)
     encoded_sizes: list[tuple[int, int]] = []
 
     def encode(_self: AiIndexerService, image: Image.Image) -> np.ndarray:
@@ -1185,3 +1185,100 @@ def test_ai_search_worker_empty_query_returns_all_allowed_paths(
     assert serial == 19
     assert {row[1] for row in rows} == {str(alpha_path), str(beta_path)}
     assert _FakeAiVectorRepository.last_top_k == 800
+
+
+def test_ai_search_text_and_image_returns_only_photos_matching_both(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Arrange: axis 0 is similarity to the photo, axis 1 similarity to the text.
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    folder_id = _seed_folder(db_path, tmp_path, enabled=True)
+    scores = {
+        "photo-only": (0.99, 0.0), "text-only": (0.5, 0.8),
+        "closest-photo": (0.95, 0.21), "balanced": (0.9, 0.3),
+        "best-text": (0.83, 0.5), "other-year": (0.85, 0.25),
+    }
+    vectors = np.zeros((len(scores), 512), dtype=np.float32)
+    vectors[:, :2] = list(scores.values())
+    vectors[:, 2] = np.sqrt(1 - (vectors ** 2).sum(axis=1))
+    paths = [make_jpeg(tmp_path / f"{name}.jpg") for name in scores]
+    for path in paths:
+        _seed_image(
+            db_path, path, folder_id, "",
+            captured_at=1577836800.0 if path.stem == "other-year" else 1609459200.0,
+        )
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(vectors, [str(path) for path in paths])
+        repository.save()
+    axes = np.eye(2, 512, dtype=np.float32)
+    monkeypatch.setattr(AiIndexerService, "encode_image", lambda _self, _image: axes[0])
+    monkeypatch.setattr(AiIndexerService, "encode_text", lambda _self, _text: axes[1])
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension)
+    worker = AiSearchWorker(
+        db_path, "", ImageSearchPixels((1, 1), bytes(4)), 1, session=session,
+        text=" bird in flight ", date_from=1609459200,
+    )
+    rows: list[tuple] = []
+    errors: list[str] = []
+    worker.results_ready.connect(lambda hits, _total, _facets, _serial: rows.extend(hits))
+    worker.failed.connect(errors.append)
+
+    # Act
+    worker.run()
+    session.close()
+
+    # Assert: the other two have mirrored ranks, so the closer photo match wins the tie.
+    assert errors == []
+    assert [Path(row[1]).stem for row in rows] == ["balanced", "closest-photo", "best-text"]
+    assert {Path(path).stem for path in worker.facet_paths} == {
+        "closest-photo", "best-text", "balanced", "other-year",
+    }
+
+
+@pytest.mark.parametrize(
+    ("precision", "image_precision", "expected"),
+    [
+        ("normal", "normal", ["both"]),
+        ("broad", "normal", ["both", "weak-text"]),
+        ("normal", "broad", ["both", "weak-photo"]),
+        ("normal", None, ["both"]),
+    ],
+)
+def test_ai_search_text_and_image_precision_apply_independently(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    precision: str, image_precision: str | None, expected: list[str],
+) -> None:
+    # Arrange: axis 0 is similarity to the photo, axis 1 similarity to the text.
+    extension = _extension()
+    db_path = tmp_path / "search.db"
+    folder_id = _seed_folder(db_path, tmp_path, enabled=True)
+    scores = {"both": (0.9, 0.3), "weak-text": (0.85, 0.13), "weak-photo": (0.78, 0.25), "noise": (0.89, 0.11)}
+    vectors = np.zeros((len(scores), 512), dtype=np.float32)
+    vectors[:, :2] = list(scores.values())
+    vectors[:, 2] = np.sqrt(1 - (vectors ** 2).sum(axis=1))
+    paths = [make_jpeg(tmp_path / f"{name}.jpg") for name in scores]
+    for path in paths:
+        _seed_image(db_path, path, folder_id, "")
+    with closing(AiVec1Repository(db_path, "", extension)) as repository:
+        repository.load()
+        repository.add_images(vectors, [str(path) for path in paths])
+        repository.save()
+    axes = np.eye(2, 512, dtype=np.float32)
+    monkeypatch.setattr(AiIndexerService, "encode_image", lambda _self, _image: axes[0])
+    monkeypatch.setattr(AiIndexerService, "encode_text", lambda _self, _text: axes[1])
+    session = AiSearchSession(db_path, extension_resolver=lambda: extension)
+    worker = AiSearchWorker(
+        db_path, "", ImageSearchPixels((1, 1), bytes(4)), 1, session=session,
+        text="green", precision=precision, image_precision=image_precision,
+    )
+    rows: list[tuple] = []
+    worker.results_ready.connect(lambda hits, _total, _facets, _serial: rows.extend(hits))
+
+    # Act
+    worker.run()
+    session.close()
+
+    # Assert
+    assert [Path(row[1]).stem for row in rows] == expected

@@ -47,7 +47,7 @@ Output files:
     18_duplicates_settings.png -- Duplicates and shared Recycle Bin settings
     19_duplicates_apply_reviewed.png -- Apply reviewed confirmation (not accepted)
     20_search_by_image_input.png -- Camera popover (--image-search-only CACHE_DIR)
-    21_search_by_image_results.png -- Image query and ranked matches (same selector)
+    21_search_by_image_results.png -- Text and image query with ranked matches (same selector)
     demo_indexed_folders.png -- indexed folders in a taller demo window
     demo_exif_results.png    -- broad EXIF search with bottom metadata visible
     demo_ai_mode.png         -- AI search with bottom metadata visible
@@ -554,7 +554,12 @@ def _run_gui(
             _grab(root, "20_search_by_image_input")
             QTest.keyClick(root, Qt.Key.Key_Escape)
             ctrl.imageSearchStateChanged.connect(step_image_search_results)
-            if not ctrl.searchByPreview("normal"):
+            field = root.findChild(QObject, "searchField")
+            if field is None:
+                app.exit(1)
+                return
+            field.setProperty("text", "bird in flight")
+            if not ctrl.addPreviewToSearch("bird in flight"):
                 app.exit(1)
 
         QTimer.singleShot(300, capture_and_search)
@@ -1158,6 +1163,8 @@ def main() -> None:
                 indexed, errors = service.build_index(list(stamps), stamps)
                 if indexed != len(stamps) or errors:
                     raise RuntimeError("Could not build a complete demo AI index")
+                # Cache the tokenizer too, so the combined search needs no download.
+                service.encode_text("bird in flight")
             _run_gui(image_search_only=True)
         return
     duplicates_only = "--duplicates-only" in sys.argv
