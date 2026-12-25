@@ -1813,7 +1813,7 @@ msgid "Broad"
 msgstr "Ampio"
 
 #: QML
-msgid "Broad — score ≥ 0.18 (most results)"
+msgid "Broad — score ≥ 0.12 (most results)"
 msgstr ""
 
 #: QML
@@ -5425,6 +5425,15 @@ msgstr "Il modello IA non è disponibile. Controlla la configurazione della rice
 
 msgid "Search by image failed. Try the search again."
 msgstr "La ricerca per immagine non è riuscita. Ripeti la ricerca."
+
+msgid "No similar photos found. Try Broad or widen the filters."
+msgstr "Nessuna foto simile trovata. Prova «Ampio» o amplia i filtri."
+
+msgid "No photos match both the text and the image. Try Broad or widen the filters."
+msgstr "Nessuna foto corrisponde sia al testo sia all'immagine. Prova «Ampio» o amplia i filtri."
+
+msgid "Hybrid views cannot store an image. Remove the image reference, then save the view."
+msgstr "Le viste ibride non possono contenere un'immagine. Rimuovi l'immagine di riferimento, poi salva la vista."
 
 msgid "Pasted image"
 msgstr "Immagine incollata"

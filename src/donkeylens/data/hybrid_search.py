@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable
+from typing import Callable, Hashable, Sequence, TypeVar
 
 import numpy as np
 
@@ -14,6 +14,17 @@ from .image_index_repository import ImageIndexRepository
 _RRF_K = 60
 _MAX_SCOPE_IMAGES = 1_000_000
 _MAX_SEMANTIC_RESULTS = 2_000
+
+_Item = TypeVar("_Item", bound=Hashable)
+
+
+def reciprocal_rank_scores(*rankings: Sequence[_Item]) -> dict[_Item, float]:
+    """Fuse rankings whose raw scores are not comparable; higher is better."""
+    scores: dict[_Item, float] = {}
+    for ranking in rankings:
+        for rank, item in enumerate(ranking, 1):
+            scores[item] = scores.get(item, 0.0) + 1 / (_RRF_K + rank)
+    return scores
 
 
 class HybridSearchCanceled(Exception):
@@ -74,8 +85,13 @@ def build_hybrid_results(
     date_to: int | None = None,
     image_set_id: int | None = None,
     canceled: Callable[[], bool] | None = None,
+    photo_matches: Callable[[set[str]], list[tuple[str, float]]] | None = None,
 ) -> HybridSearchResults:
-    """Build one immutable ranking, using a single exhaustive semantic search."""
+    """Build one immutable ranking, using a single exhaustive semantic search.
+
+    *photo_matches* ranks the given paths by similarity to a reference photo.
+    Only its matches stay in scope, so the photo is ANDed with the whole query.
+    """
     parsed = parse_hybrid_search_query(query)
     metadata_text = parse_search_query(parsed.metadata_query).text
     has_metadata_text = bool(repo._sanitize_fts_query(metadata_text))
@@ -114,6 +130,16 @@ def build_hybrid_results(
     format_scope = (
         collect(scope_only=True, use_date=False, use_format=False) if ext_filter else scope
     )
+    photo_scores: dict[int, float] | None = None
+    if photo_matches is not None:
+        ids_by_path = {path: image_id for image_id, path in format_scope}
+        check_canceled()
+        photo_scores = {
+            ids_by_path[path]: float(score) for path, score in photo_matches(set(ids_by_path))
+        }
+        check_canceled()
+        scope = [ref for ref in scope if ref[0] in photo_scores]
+        format_scope = [ref for ref in format_scope if ref[0] in photo_scores]
     by_path = {path: image_id for image_id, path in format_scope}
     scope_ids = {image_id for image_id, _ in scope}
     date_active = date_from is not None or date_to is not None
@@ -132,6 +158,8 @@ def build_hybrid_results(
         if has_metadata_text and ext_filter else
         collect(scope_only=False, use_date=False) if has_metadata_text else []
     )
+    if photo_scores is not None:
+        format_metadata = [ref for ref in format_metadata if ref[0] in photo_scores]
     metadata = [(image_id, path) for image_id, path in format_metadata if image_id in scope_ids]
     display_metadata = [(image_id, path) for image_id, path in metadata if image_id in display_scope]
     semantic: list[tuple[int, str, float]] = []
@@ -158,9 +186,25 @@ def build_hybrid_results(
 
     if not parsed.semantic_text:
         ordered = collect(scope_only=True, use_date=True, order=sort_by or "filename_asc")
-        matches = tuple(HybridMatch(image_id, path, 0.0, None, None, None) for image_id, path in ordered)
+        total_count = len(ordered)
+        if photo_scores is not None:
+            closest = sorted(
+                (ref for ref in ordered if ref[0] in photo_scores),
+                key=lambda ref: (-photo_scores[ref[0]], ref[0]),
+            )
+            total_count = len(closest)
+            closest = closest[:_MAX_SEMANTIC_RESULTS]
+            kept = {image_id for image_id, _ in closest}
+            ordered = [ref for ref in ordered if ref[0] in kept] if sort_by else closest
+        matches = tuple(
+            HybridMatch(
+                image_id, path, photo_scores[image_id] if photo_scores is not None else 0.0,
+                None, None, None,
+            )
+            for image_id, path in ordered
+        )
         format_paths = tuple(path for image_id, path in format_scope if image_id in format_display_scope)
-        return HybridSearchResults(matches, tuple(path for _, path in scope), format_paths, len(matches))
+        return HybridSearchResults(matches, tuple(path for _, path in scope), format_paths, total_count)
 
     format_semantic_ids = {image_id for image_id, _, _ in semantic if image_id in format_display_scope}
     format_metadata_ids = {image_id for image_id, _ in format_metadata if image_id in format_display_scope}
@@ -188,15 +232,21 @@ def build_hybrid_results(
         total_count = len(set(metadata_ranks) | {image_id for image_id, _, _ in semantic if image_id in display_scope})
         facet_ids = {image_id for image_id, _ in metadata} | {image_id for image_id, _, _ in semantic}
 
+    photo_relevance = reciprocal_rank_scores(
+        sorted(ids, key=lambda image_id: (-photo_scores[image_id], image_id))
+    ) if photo_scores is not None else {}
+
     matches_list: list[HybridMatch] = []
     for image_id in ids:
         metadata_rank = metadata_ranks.get(image_id)
         ai_data = ai_ranks.get(image_id)
         ai_rank, ai_score = ai_data if ai_data is not None else (None, None)
         relevance = (
-            float(ai_score) if parsed.explicit_and and ai_score is not None else
+            float(ai_score)
+            if parsed.explicit_and and ai_score is not None and photo_scores is None else
             (1 / (_RRF_K + metadata_rank) if metadata_rank is not None else 0.0)
             + (1 / (_RRF_K + ai_rank) if ai_rank is not None else 0.0)
+            + photo_relevance.get(image_id, 0.0)
         )
         matches_list.append(HybridMatch(image_id, paths_by_id[image_id], relevance, metadata_rank, ai_rank, ai_score))
 

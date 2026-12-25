@@ -1819,7 +1819,7 @@ msgid "Broad"
 msgstr "Vast"
 
 #: QML
-msgid "Broad — score ≥ 0.18 (most results)"
+msgid "Broad — score ≥ 0.12 (most results)"
 msgstr ""
 
 #: QML
@@ -5428,6 +5428,15 @@ msgstr "Il model IA n'è betg disponibel. Controllescha la configuraziun da la t
 
 msgid "Search by image failed. Try the search again."
 msgstr "La tschertga tenor maletg n'è betg reussida. Repeta la tschertga."
+
+msgid "No similar photos found. Try Broad or widen the filters."
+msgstr "Chattà naginas fotos sumegliantas. Emprova «Vast» u extenda ils filters."
+
+msgid "No photos match both the text and the image. Try Broad or widen the filters."
+msgstr "Naginas fotos correspundan sco al text sco al maletg. Emprova «Vast» u extenda ils filters."
+
+msgid "Hybrid views cannot store an image. Remove the image reference, then save the view."
+msgstr "Vistas hybridas na pon betg cuntegnair in maletg. Allontanescha il maletg da referenza e memorisescha lura la vista."
 
 msgid "Pasted image"
 msgstr "Maletg encollà"

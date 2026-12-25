@@ -196,7 +196,12 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
         vector[int(pixel == (0, 0, 255))] = 1
         return vector
 
+    def encode_text(_self: AiIndexerService, text: str) -> np.ndarray:
+        assert text == "prior AI draft"
+        return np.eye(2, 512, dtype=np.float32)[1]
+
     monkeypatch.setattr(AiIndexerService, "encode_image", encode)
+    monkeypatch.setattr(AiIndexerService, "encode_text", encode_text)
     try:
         with qtbot.waitSignal(controller.totalResultsChanged, timeout=5000):
             controller.unlock("")
@@ -302,12 +307,24 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
             finally:
                 search_model.modelReset.disconnect(record_count)
             assert visible_counts == [2]
-        assert remove.isVisible()
+        # The text stays visible and editable next to the reference, even in the smallest window.
+        assert remove.isVisible() and field.isVisible() and field.width() >= 150
+        assert remove.mapToScene(QPointF(0, 0)).y() >= field.mapToScene(QPointF(0, field.height())).y()
+        selector = root.findChild(QQuickItem, "imagePrecisionSelector")
+        assert selector is not None and selector.isVisible()
+        assert selector.mapToScene(QPointF(selector.width(), 0)).x() <= remove.mapToScene(QPointF(0, 0)).x()
+        label = root.findChild(QQuickItem, "imageReferenceLabel")
+        assert label is not None and label.width() > 0
+        gap = selector.mapToScene(QPointF(0, 0)).x() - label.mapToScene(QPointF(label.width(), 0)).x()
+        assert gap == pytest.approx(5, abs=1)
+        assert label.width() <= label.implicitWidth() + 1
+        with_image = controller.totalResults
         assert QMetaObject.invokeMethod(remove, "clicked")
 
-        # Assert
+        # Assert: removing the reference searches again with the text alone.
         assert controller.imageSearchLabel == ""
-        assert controller.totalResults == 0
+        qtbot.waitUntil(lambda: controller._ai_search_worker is None, timeout=5000)
+        assert controller.totalResults == with_image
         assert field.property("text") == "prior AI draft"
 
         if theme == "dark":
@@ -326,7 +343,7 @@ def test_image_search_replacement_and_escape_preserve_committed_query(
             assert QMetaObject.invokeMethod(browse_button, "clicked")
             qtbot.waitUntil(lambda: controller.imageSearchLabel == second.name)
             assert tabs.property("currentIndex") == root.property("searchTab")
-            assert field.property("text") == "prior AI draft"
+            assert field.property("text") == ""
     finally:
         release.set()
         QGuiApplication.clipboard().clear()

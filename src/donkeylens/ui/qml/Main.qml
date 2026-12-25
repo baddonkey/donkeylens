@@ -313,13 +313,13 @@ ApplicationWindow {
     function _findSimilar(imageId: int): void {
         const wasAi = root._aiSearchMode
         root._saveSearchModeDraft()
-        if (!root._featureController.searchByPreview(root._aiSearchPrecision, imageId))
+        if (!root._featureController.searchByPreview(root._featureController.imageSearchPrecision, imageId))
             return
         root._aiSearchMode = true
-        if (!wasAi) {
+        if (!wasAi)
             root._keepSearchModeDrafts = true
-            root._restoreSearchModeDraft()
-        }
+        // A fresh search: earlier AI text would silently narrow the similar photos.
+        searchToolbar.queryText = ""
     }
     readonly property bool _actionsActive: _searchOrBrowseActive
         || (mainTabBar.currentIndex === root.setsTab && setsPage.selectedSet !== null
@@ -1810,7 +1810,9 @@ ApplicationWindow {
                                 return
                             root._saveSearchModeDraft()
                             var wasHybrid = root._hybridSearchMode
-                            controller.setHybridSearchMode(false)
+                            // Switching straight to AI keeps the reference photo.
+                            if (!enabled)
+                                controller.setHybridSearchMode(false)
                             root._aiSearchMode = enabled
                             controller.setAiSearchMode(enabled)
                             root._restoreSearchModeDraft()
@@ -1823,7 +1825,6 @@ ApplicationWindow {
                             if (!root._hybridSearchMode)
                                 root._saveSearchModeDraft()
                             root._aiSearchMode = false
-                            controller.setAiSearchMode(false)
                             controller.setHybridSearchMode(true)
                             root._restoreSearchModeDraft()
                             controller.hybridSearch(searchToolbar.queryText, root._aiSearchPrecision)
@@ -1832,10 +1833,10 @@ ApplicationWindow {
                             root._aiSearchPrecision = precision
                             if (root._hybridSearchMode)
                                 controller.hybridSearch(searchToolbar.queryText, precision)
-                            else if (root._aiSearchMode)
-                                root._featureController.setImageSearchPrecision(precision)
+                            else if (root._aiSearchMode && (searchToolbar.queryText.trim() !== "" || searchToolbar.imageLabel !== ""))
+                                controller.aiSearch(searchToolbar.queryText, precision)
                         }
-                        onPreviewImageSearchRequested: root._findSimilar(0)
+                        onPreviewImageSearchRequested: root._featureController.addPreviewToSearch(searchToolbar.queryText)
                     }
 
                     RowLayout {

@@ -411,7 +411,12 @@ In AI mode:
 3. Choose a precision level:
   - **Fine**: strictest matches (score >= 0.22)
   - **Normal**: balanced default (score >= 0.20)
-  - **Broad**: most permissive (score >= 0.18)
+  - **Broad**: most permissive (score >= 0.12)
+
+   Changing it repeats the search. Single words for one aspect of a picture,
+   such as *"green"*, often score below 0.20. If nothing is found, choose
+   **Broad** or describe the picture in more detail, for example *"a green
+   dress"*. Broad also shows loosely related photos; the best matches come first.
 
 AI search requires CLIP vectors to exist for the target images.
 Basic folder scans build them automatically when AI features are enabled.
@@ -444,36 +449,64 @@ for Python 3.13+ on that platform.
 
 ### Search by image
 
-Use a photo instead of a text description to find visually similar photos in
-your local AI index.
+Use a photo to find visually similar photos in your local AI index, on its own
+or together with a text query.
 
-1. On the **Search** tab, switch to **AI** and select the camera button
+1. On the **Search** tab, switch to **AI** or **Hybrid** and select the camera button
    (**Search by image**). Choose one still image, drop it onto the popover or
    query field, or paste an image or one local image file with **Ctrl+V**
-   (**Command+V** on macOS). Pasting plain text into the text field still edits it.
-2. To use the selected photo instead, choose **Use preview** in the popover
-   or **Find similar** next to **Copy** in Preview. **Find similar** switches
-   from EXIF or Hybrid search to AI without overwriting that mode's text.
+   (**Command+V** on macOS). To use the selected photo, choose **Use preview**
+   in the popover. Pasting plain text into the text field still edits it.
+2. To start a new search from the selected photo, choose **Find similar** next
+   to **Copy** in Preview. It switches to AI and clears the AI text, so only the
+   photo counts. The text of the EXIF or Hybrid search you came from is kept.
    In **Browse**, it uses the selected photo and opens the **Search** tab.
    **Find similar** also works for RAW photos (CR2, NEF, ARW, DNG, …) and
    videos, which are compared using a representative frame.
-3. The search starts immediately. Selecting a match only changes its preview
-   and metadata; the reference thumbnail stays fixed. Choose **Find similar**
+3. The search starts immediately. The reference appears in its own row below the
+   query field. Selecting a match only changes its preview and metadata; the
+   reference thumbnail stays fixed. Choose **Find similar**
    again to search from that match. The indexed source itself is excluded when
    known, but separate copies can appear.
 4. Press **Enter** in the query field or choose **Search** to repeat the search.
    Change precision or filters to refine it. Choose **Cancel** during a search
-   to keep the previous query and results. The remove button restores your AI
-   text draft without running it. **Esc** closes the camera popover and returns
+   to keep the previous query and results. The remove button next to the
+   reference removes only the image and searches again with the text; the clear
+   button in the query field removes only the text. **Esc** closes the camera popover and returns
    focus to the camera.
 
 ![Search by image camera popover with file and preview actions](screenshots/20_search_by_image_input.png)
 
 *Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-![An image reference and its ranked results in the Search tab](screenshots/21_search_by_image_results.png)
+![A text query combined with an image reference, and its ranked results](screenshots/21_search_by_image_results.png)
 
 *Photos: © [Giles Laurent](https://gileslaurent.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
+**Combining text and image.** When the query field contains text, results must
+match both the text and the image:
+
+| Mode | Text and image together return |
+| --- | --- |
+| AI | Photos that match the description and look like the reference |
+| Hybrid | Photos that the Hybrid query finds and that look like the reference |
+
+For example, a photo of a vulture with the text `bird in flight` finds similar
+photos of flying birds. In Hybrid, `Canon` with the same photo finds similar
+photos that match `Canon` in the metadata or visually. Results that rank well
+for both conditions come first.
+
+Both conditions apply in full. The text does not change what the reference is
+compared with, so a summer photo with the text `in snow` does not search for the
+same scene in winter. The text and the reference each have their own **Fine**,
+**Normal**, and **Broad** control: the one beside the search mode applies to the
+text, the one in the reference row to the photo. If a combined search finds too
+little, try **Broad** for either one.
+
+The reference stays active when you switch between **AI** and **Hybrid**, or
+visit **Browse** and return. Switching to **EXIF** removes it. A Hybrid view
+saved with an image set cannot contain an image reference, so remove the
+reference before saving the view.
 
 Search by image never imports or uploads your reference. It uses the local AI
 index and respects the active folder, set, date, and other search filters.
@@ -496,7 +529,8 @@ compared with the other photos' full images, and every photo keeps its best
 score. The precision controls apply as usual. Partial matches can add loosely
 related results and make the search slower, so the option is off by default.
 
-**Image precision.** The cutoffs are separate from the ones for text. A
+**Image precision.** The control in the reference row sets how similar photos
+must look. Its cutoffs are separate from the ones for text. A
 similarity score measures closeness under the model; it is not a probability.
 These cutoffs were checked with the bundled sample photos using the
 multilingual OpenCLIP model, taking the best score across each candidate's
@@ -531,7 +565,10 @@ structured metadata filters remain restrictions. An empty query shows all
 images in scope. The **Fine**, **Normal**, and **Broad** controls set the same
 visual similarity thresholds as AI search.
 
-Hybrid searches with visual text require an available AI index. If it is
+Add a photo with the camera button to keep only results that also look like it.
+See [Search by image](#search-by-image).
+
+Hybrid searches with visual text or an image require an available AI index. If it is
 missing or empty, the search reports an error rather than silently dropping
 the visual condition. At most 2,000 visual candidates are displayed after
 filters; metadata matches are retained in discovery searches. When a limit

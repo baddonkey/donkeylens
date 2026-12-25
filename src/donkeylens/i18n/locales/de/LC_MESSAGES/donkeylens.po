@@ -1818,7 +1818,7 @@ msgid "Broad"
 msgstr "Weit gefasst"
 
 #: QML
-msgid "Broad — score ≥ 0.18 (most results)"
+msgid "Broad — score ≥ 0.12 (most results)"
 msgstr ""
 
 #: QML
@@ -5425,6 +5425,15 @@ msgstr "Das KI-Modell ist nicht verfügbar. Prüfen Sie die Einrichtung der KI-S
 
 msgid "Search by image failed. Try the search again."
 msgstr "Die Bildsuche ist fehlgeschlagen. Wiederholen Sie die Suche."
+
+msgid "No similar photos found. Try Broad or widen the filters."
+msgstr "Keine ähnlichen Fotos gefunden. Versuchen Sie „Weit gefasst“ oder erweitern Sie die Filter."
+
+msgid "No photos match both the text and the image. Try Broad or widen the filters."
+msgstr "Keine Fotos entsprechen sowohl dem Text als auch dem Bild. Versuchen Sie „Weit gefasst“ oder erweitern Sie die Filter."
+
+msgid "Hybrid views cannot store an image. Remove the image reference, then save the view."
+msgstr "Hybride Ansichten können kein Bild speichern. Entfernen Sie die Bildreferenz und speichern Sie dann die Ansicht."
 
 msgid "Pasted image"
 msgstr "Eingefügtes Bild"
