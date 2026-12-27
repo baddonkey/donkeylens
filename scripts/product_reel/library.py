@@ -34,10 +34,10 @@ def _claim_empty(directory: Path) -> None:
     """Recreate *directory*, refusing to delete anything the reel did not create."""
     if directory.exists():
         if not (directory / config.MARKER).exists():
-            raise RuntimeError(f"{directory} exists but was not created by the product reel")
+            raise RuntimeError(f"{directory} exists but was not created by the DonkeyLens video scripts")
         shutil.rmtree(directory)
     directory.mkdir(parents=True)
-    (directory / config.MARKER).write_text("Created by scripts/create_product_reel.py\n")
+    (directory / config.MARKER).write_text("Created by the DonkeyLens video scripts\n")
 
 
 def _find(folder: Path, prefix: str) -> Path:
@@ -74,6 +74,22 @@ def build_library() -> None:
     with Image.open(castle) as image:
         image.convert("RGB").resize((1200, 800)).save(backup / "Chillon small.jpg", quality=80)
     _set_file_year(backup / "Chillon small.jpg", 2023)
+    if config.PRODUCTION == "training":
+        _add_training_extras(castle, backup)
+
+
+def _add_training_extras(castle: Path, backup: Path) -> None:
+    """Material the lessons need: embedded keywords, and a group of three versions."""
+    with Image.open(castle) as image:
+        image.convert("RGB").resize((900, 600)).save(backup / "Chillon tiny.jpg", quality=70)
+    _set_file_year(backup / "Chillon tiny.jpg", 2023)
+    ibex = _find(config.PHOTOS / "Wildlife", "002")
+    subprocess.run([
+        "exiftool", "-q", "-overwrite_original", "-P", "-codedcharacterset=utf8",
+        *(f"-{field}={tag}" for tag in ("Alpine Ibex", "Wildlife", "To sort")
+          for field in ("XMP-dc:Subject", "IPTC:Keywords")),
+        "-XMP-dc:Description=Exported from my old photo program.", str(ibex),
+    ], check=True)
 
 
 def _seed_ai_model() -> None:

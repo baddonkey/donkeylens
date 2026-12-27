@@ -17,8 +17,13 @@ SEARCH, BROWSE, SETS, DUPLICATES, BIN, FOLDERS, EXPORT, SETTINGS = range(8)
 
 def open_tab(s: Stage, tab: int) -> None:
     s.wide()
-    s.click(s.find(name=f"mainTab-{tab}"))
-    s.wait(0.2)
+    button = s.find(name=f"mainTab-{tab}")
+    for _ in range(3):
+        s.click(button)
+        s.wait(0.2)
+        if button.property("checked"):
+            return
+    raise RuntimeError(f"Tab {tab} did not open")
 
 
 def search(s: Stage, text: str) -> None:

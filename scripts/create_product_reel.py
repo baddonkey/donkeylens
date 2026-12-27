@@ -5,9 +5,10 @@ Usage (from the project root, with the venv active):
     python scripts/create_product_reel.py                 # everything
     python scripts/create_product_reel.py --rehearse      # run the story, film nothing
     python scripts/create_product_reel.py --compose-only  # new look, same recording
-    python scripts/create_product_reel.py --voice bm_george
+    python scripts/create_product_reel.py --female-voice af_heart
 
-The result is build/product-reel/donkeylens-reel.mp4. The run rebuilds the
+The result is build/product-reel/donkeylens-reel.mkv, with a female (default)
+and a male audio track, and a table of contents beside it as a text file. The run rebuilds the
 separate "reel-demo" database and its photo library from tests/sample-data, and
 leaves both in place to explore with:  donkeylens --db reel-demo
 
@@ -27,23 +28,21 @@ from product_reel import config, library, voice
 
 
 def _record(rehearse: bool) -> None:
-    from product_reel.stage import Stage, clear_capture
+    from product_reel.stage import Stage
     from product_reel.story import SCENES
 
     library.build_library()
     library.reset_database()
     library.compile_translations()
-    clear_capture()
     stage = Stage(rehearse=rehearse)
     try:
-        stage.action()
+        stage.roll()
         for scene in SCENES:
             started = time.perf_counter()
             scene(stage)
             print(f"  {scene.__name__}: {time.perf_counter() - started:.0f} s "
                   f"(video at {stage.recorder.clock:.1f} s)", flush=True)
-        if not rehearse:
-            stage.recorder.finish()
+        stage.cut()
     finally:
         stage.close()
 
@@ -51,7 +50,10 @@ def _record(rehearse: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--voice", default=config.VOICE, help="Kokoro voice (default %(default)s)")
+    parser.add_argument("--female-voice", default=config.VOICES["female"],
+                        help="Kokoro voice of the default audio track (default %(default)s)")
+    parser.add_argument("--male-voice", default=config.VOICES["male"],
+                        help="Kokoro voice of the second audio track (default %(default)s)")
     parser.add_argument("--speed", type=float, default=config.VOICE_SPEED)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--rehearse", action="store_true", help="run the story without filming")
@@ -62,7 +64,8 @@ def main() -> None:
         parser.error(f"Please install {' and '.join(missing)} first")
 
     if not options.compose_only:
-        voice.build_voice(options.voice, options.speed)
+        voice.build_voices(
+            {"female": options.female_voice, "male": options.male_voice}, options.speed)
         _record(options.rehearse)
     if options.rehearse:
         return
