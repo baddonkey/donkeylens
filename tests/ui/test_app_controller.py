@@ -1861,10 +1861,21 @@ def test_plaintext_database_requests_new_passphrase(
         allow_plaintext_db=False,
     )
 
-    # Act / Assert
+    searches: list[bool] = []
+    controller.totalResultsChanged.connect(lambda: searches.append(True))
+
+    def assert_unlock_finished() -> None:
+        assert searches or controller.unlockError, (
+            f"locked={controller.isLocked} unlocking={controller.isUnlocking} "
+            f"busy={controller.isBusy} label={controller.busyLabel!r} "
+            f"status={controller.statusText!r}"
+        )
+
+    # Act / Assert — stop at an unlock error so a failure shows its reason.
     assert controller.isNewDatabase
-    with qtbot.waitSignal(controller.totalResultsChanged, timeout=15_000):
-        controller.unlock(_TEST_PASSWORD)
+    controller.unlock(_TEST_PASSWORD)
+    qtbot.waitUntil(assert_unlock_finished, timeout=15_000)
+    assert controller.unlockError == ""
     assert not controller.isLocked
     assert not controller.isNewDatabase
     assert not db_path.read_bytes().startswith(b"SQLite format 3\x00")

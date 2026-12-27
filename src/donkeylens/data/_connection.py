@@ -15,8 +15,9 @@ from __future__ import annotations
 import binascii
 import os
 import re
+import time
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 from uuid import uuid4
 
 import sqlcipher3
@@ -24,6 +25,11 @@ from .password_policy import validate_new_database_password
 
 _HEX_RE = re.compile(r"\A[0-9a-f]+\Z")
 _SQLITE_HEADER = b"SQLite format 3\x00"
+
+# Windows refuses to replace or delete a file while another program, such as a
+# virus scanner, has it open: ERROR_ACCESS_DENIED and ERROR_SHARING_VIOLATION.
+_FILE_IN_USE_WINERRORS = (5, 32)
+_FILE_IN_USE_TIMEOUT_S = 3.0
 
 
 def _hex_for_pragma(key: str) -> str:
@@ -48,9 +54,26 @@ def is_plaintext_database(db_path: Path) -> bool:
         return False
 
 
+def _retry_while_in_use(operation: Callable[[], None]) -> None:
+    """Run *operation*, waiting briefly if Windows reports the file as in use."""
+    deadline = time.monotonic() + _FILE_IN_USE_TIMEOUT_S
+    delay = 0.01
+    while True:
+        try:
+            operation()
+            return
+        except PermissionError as exc:
+            in_use = getattr(exc, "winerror", None) in _FILE_IN_USE_WINERRORS
+            if not in_use or time.monotonic() >= deadline:
+                raise
+        time.sleep(delay)
+        delay = min(delay * 2, 0.25)
+
+
 def _remove_sqlite_sidecars(db_path: Path) -> None:
     for suffix in ("-wal", "-shm"):
-        Path(f"{db_path}{suffix}").unlink(missing_ok=True)
+        sidecar = Path(f"{db_path}{suffix}")
+        _retry_while_in_use(lambda: sidecar.unlink(missing_ok=True))
 
 
 def _migrate_plaintext_database(db_path: Path, key: str) -> None:
@@ -88,7 +111,7 @@ def _migrate_plaintext_database(db_path: Path, key: str) -> None:
             verify_conn.close()
 
         _remove_sqlite_sidecars(db_path)
-        os.replace(temp_path, db_path)
+        _retry_while_in_use(lambda: os.replace(temp_path, db_path))
     finally:
         temp_path.unlink(missing_ok=True)
         _remove_sqlite_sidecars(temp_path)
