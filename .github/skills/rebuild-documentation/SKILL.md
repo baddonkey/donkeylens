@@ -9,7 +9,7 @@ Fully rebuild the donkeylens documentation artefacts from scratch.
 
 ### 1. Update user manual content
 
-Run the `documentation` subagent to review and update [docs/user-manual.md](../docs/user-manual.md) so it accurately reflects the current application behaviour, UI labels, and features. The agent should read the QML sources, view models, and existing manual, then apply any necessary corrections in place.
+Run the `documentation` subagent to review and update [docs/user-manual.md](../../../docs/user-manual.md) so it accurately reflects the current application behaviour, UI labels, and features. The agent should read the QML sources, view models, and existing manual, then apply any necessary corrections in place.
 
 ### 2. Rebuild screenshots and the demo database
 
@@ -33,7 +33,7 @@ Wait for the script to finish (it takes 1–3 minutes). Confirm that all 15 stan
 ### 3. Generate the PDF
 
 ```powershell
-.venv\Scripts\python.exe scripts/export_manual_pdf.py
+uv run --no-project --with markdown --with pygments --with xhtml2pdf python scripts/export_manual_pdf.py
 ```
 
 Confirm that `docs/user-manual.pdf` was created and is larger than 1 MB (a PDF without embedded screenshots will be much smaller).

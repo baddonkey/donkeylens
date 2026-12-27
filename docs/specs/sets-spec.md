@@ -56,8 +56,8 @@ search result set, or the current Browse folder. These bulk operations include
 the complete scope, not only currently loaded or visible rows. Each member row
 has a **Remove** control for removing that image from the set.
 
-Search also provides a set filter. **All sets** includes every indexed image;
-selecting a named set restricts results to its members. Search filters do not
+Search also provides a set filter. **Ignore** applies no set filter; **All
+sets** restricts results to images that belong to at least one set; selecting a named set restricts results to its members. Search filters do not
 change membership.
 
 The Action menu is available on Sets and targets the selected set, independent

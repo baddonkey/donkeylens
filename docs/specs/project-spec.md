@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-DonkeyLens is a cross-platform desktop application and CLI for indexing,
+DonkeyLens is a cross-platform desktop application for indexing,
 searching, browsing, and non-destructively tagging image libraries. It extracts
 metadata with ExifTool, stores the searchable index in SQLCipher, and exposes
 full-text search through SQLite FTS5. Optional CLIP image vectors support
@@ -32,7 +32,7 @@ proposal-review workflow. AI image search and AI-Scan are unaffected.
 | UI | PySide6, QML / Qt Quick |
 | Database | SQLCipher with SQLite FTS5 |
 | Metadata | ExifTool (`-g1 -j`) |
-| Image AI | OpenCLIP and FAISS for optional semantic image search |
+| Image AI | OpenCLIP and SQLite Vec1 for optional semantic image search |
 | Tests | pytest, pytest-qt, pytest-timeout |
 | Packaging | PyInstaller, WiX, platform-native macOS/Linux build scripts |
 
@@ -131,18 +131,19 @@ pages, including metadata, descriptions, custom tags, and previews. It can apply
 custom tags and descriptions to indexed images using verified image IDs and
 paths. MCP does not create, rename, delete, or change set membership.
 
-Tagged derivatives preserve source formats and relative folder structure.
-The output folder must be outside indexed roots. Existing destinations and
-images with no included keywords are skipped. ExifTool writes XMP Subject and
-IPTC Keywords to the copy only; originals and sidecars are never copied or
-modified.
+Derivatives are exported through configurable flavours. The Original flavour
+copies the source bytes unchanged; converted flavours write JPEG, PNG, or TIFF.
+Relative folder structure is preserved when that option is selected. The output
+folder must be outside indexed roots. Existing destinations are skipped; images
+without tags are still exported. With the Custom metadata mode, ExifTool writes
+tags and descriptions to the copy only; originals are never modified and
+sidecars are never copied.
 
 ## 8. AI Image Search
 
-CLIP and FAISS remain dedicated to image embeddings and semantic image search.
+CLIP and Vec1 are dedicated to image embeddings and semantic image search.
 AI-Scan and AI Full Scan build or refresh image vectors per indexed folder.
-Vector indexes are stored separately from the metadata database and remain
-image-only. No vocabulary term vectors or tag-suggestion inference are built.
+Vectors are stored in the encrypted metadata database and remain image-only. No vocabulary term vectors or tag-suggestion inference are built.
 
 AI features are disabled on macOS Intel when the supported PyTorch runtime is
 unavailable.

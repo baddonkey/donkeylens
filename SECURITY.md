@@ -7,8 +7,8 @@ project does not maintain long-term-support branches.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 1.20.x  | :white_check_mark: |
-| < 1.20  | :x:                |
+| 2.1.x   | :white_check_mark: |
+| < 2.1   | :x:                |
 | Pre-release builds | :x:      |
 
 ## Reporting a Vulnerability
@@ -30,6 +30,6 @@ coordinate remediation and public disclosure with the reporter. If a report is
 declined, we will explain the decision privately where practical.
 
 Security reports and fixes do not imply absolute protection. See the project's
-[Privacy Scope](README.md#privacy-scope) and the manual's [What the password
+[Privacy](README.md#privacy) and the manual's [What the password
 protects](docs/user-manual.md#what-the-password-protects) section for the limits
 of encryption, local storage, and sensitive data handling.

@@ -2,9 +2,10 @@
 
 ## Project Overview
 
-Cross-platform image EXIF metadata search and indexing tool with CLI and
-PySide6 GUI. Scans image folders, extracts EXIF metadata, stores it in a
-SQLite index, and provides fast full-text search over that data.
+Cross-platform desktop application for indexing, searching, browsing, and
+tagging image and video libraries. Scans folders, extracts metadata with
+ExifTool, stores it in an encrypted SQLite index, and provides full-text search
+and optional local AI image search.
 See [README.md](../README.md) for the full overview.
 
 Consult the relevant specification when changing project behavior:
@@ -18,38 +19,27 @@ Consult the relevant specification when changing project behavior:
 - Python 3.11+
 - PySide6 + QML (Qt Quick / Material style)
 - Type hints everywhere, mypy-strict compatible
-- Dependency management: pip with `pyproject.toml`
+- Dependency management: uv with `pyproject.toml` and `uv.lock`
 - Testing: pytest
-- Distribution: standalone binary via PyInstaller
+- Distribution: PyInstaller bundles in native installers (MSI, DMG, DEB, RPM)
 
 ## Project Structure
 
 ```
 src/donkeylens/
-├── data/                          # Repository layer — SQLite access
-│   ├── _connection.py             # Shared SQLCipher connection helper
-│   ├── image_index_repository.py
-│   └── indexed_folder_repository.py
-├── indexing/                      # Indexing domain
-│   ├── image_finder.py            # File system scanning
-│   ├── image_utils.py             # Image utilities
-│   ├── indexer_service.py         # Indexing orchestration
-│   ├── exif_metadata_extractor.py
-│   └── metadata_extractor.py
+├── data/                          # Repository layer — SQLCipher, Vec1, search queries
+├── indexing/                      # Folder scan, metadata, AI indexing, duplicates, recycle bin
+├── mcp/                           # Optional local MCP server
 ├── models/                        # Domain types
-│   ├── indexed_folder.py
-│   ├── indexed_image.py
-│   └── search_result.py
+├── tagging/                       # Sidecars, custom tags, derivative export
 ├── ui/                            # PySide6 + QML adapter
 │   ├── app_main.py
 │   ├── qml/                       # QML views
 │   ├── models/                    # Qt list models exposed to QML
 │   ├── providers/                 # QQuickImageProviders
 │   ├── view_models/               # AppController & friends
-│   └── workers/                   # Background QThread workers
-├── utils/
-│   ├── thumb_cache.py
-│   └── thumb_crypto.py
+│   └── workers/                   # Background workers
+├── utils/                         # Caches, encryption, AI device, rendering helpers
 ├── i18n/                          # gettext translator + .po/.mo catalogs
 ├── config.py                      # App configuration
 └── app.py                         # GUI entry point
@@ -79,7 +69,7 @@ pytest --tb=short   # Shorter tracebacks
 
 ### Running the full suite reliably (agent notes)
 
-**Agents: use the `/run-tests` prompt** ([run-tests.prompt.md](prompts/run-tests.prompt.md)).
+**Agents: use the `/run-tests` skill** ([SKILL.md](skills/run-tests/SKILL.md)).
 It starts `scripts/run_tests_logged.py --detach` and then repeats the 8-second
 `--wait` until the last line is `RUN-STATUS: PASSED|FAILED|RUNNER_DEAD`. The agent
 terminal returns early from commands running longer than ~10 s, so never run the
@@ -124,9 +114,9 @@ crashes/hangs above. If tests start hanging, **check free disk space first**.
 
 | Agent | Purpose |
 |-------|---------|
-| [senior-python-engineer](.github/agents/senior-python-engineer.md) | Default coding agent — senior IC style, opinionated on design, testing, and Python standards |
-| [code-reviewer](.github/agents/code-reviewer.agent.md) | Read-only code review — SOLID, tests, types, coupling |
-| [documentation](.github/agents/documentation.agent.md) | User manual, README, release notes, and documentation artifacts including the PDF |
+| [senior-python-engineer](agents/senior-python-engineer.md) | Default coding agent — senior IC style, opinionated on design, testing, and Python standards |
+| [code-reviewer](agents/code-reviewer.agent.md) | Read-only code review — SOLID, tests, types, coupling |
+| [documentation](agents/documentation.agent.md) | User manual, README, release notes, and documentation artifacts including the PDF |
 
 ## Customizations
 

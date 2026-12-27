@@ -39,7 +39,7 @@ Set-Location "${workspaceFolder}"; & .\.venv\Scripts\python.exe scripts\run_test
 Set-Location "${workspaceFolder}"; & .\.venv\Scripts\python.exe scripts\run_tests_logged.py --wait
 ```
 
-Each call blocks for at most 32 seconds. A full run takes several minutes, so
+Each call blocks for at most 8 seconds. A full run takes several minutes, so
 expect to repeat this command many times (dozens); that is normal.
 
 | Last line | Action |
