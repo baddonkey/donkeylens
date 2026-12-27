@@ -40,6 +40,19 @@ See the [User Manual](docs/user-manual.md#2-installation) for setup and first-ru
 scan your photo folders again to pick up adjacent `.sidecar.json` files and
 recover your custom tags, descriptions, and embedded-metadata exclusions.
 
+### Update a source checkout
+
+If you run DonkeyLens from source, pull the latest changes and sync your
+environment with the locked dependencies:
+
+```
+git pull
+uv sync --locked --no-default-groups --extra dev --python 3.xx
+```
+
+Replace `3.xx` with your Python version (3.11 or later), for example `3.13`.
+For first-time setup, see [From source](docs/user-manual.md#from-source).
+
 ## MCP interface
 
 The optional MCP server runs inside the desktop app. The User Manual's
