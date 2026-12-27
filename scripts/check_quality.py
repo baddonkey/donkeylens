@@ -33,6 +33,10 @@ class QualityGate:
     def _relative(self, value: str) -> str:
         return Path(value).resolve().relative_to(self.root).as_posix()
 
+    def _portable(self, message: str) -> str:
+        """Drop the checkout path that qmllint embeds in some messages."""
+        return message.replace(f"{self.root.as_posix()}/", "")
+
     def collect(self) -> list[dict[str, str]]:
         for directory in ("src", "scripts"):
             for path in (self.root / directory).rglob("*.py"):
@@ -63,7 +67,7 @@ class QualityGate:
                 diagnostics.append({
                     "tool": "qmllint", "file": self._relative(file["filename"]),
                     "rule": entry.get("id", "qml"), "severity": entry["type"],
-                    "message": entry["message"],
+                    "message": self._portable(entry["message"]),
                 })
         return diagnostics
 
