@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import binascii
+import os
+import sys
+import threading
 from pathlib import Path
 
 import pytest
 import sqlcipher3
 
+from donkeylens.data import _connection
 from donkeylens.data.image_index_repository import ImageIndexRepository
 from tests.conftest import make_jpeg
 
@@ -134,6 +138,75 @@ def test_plaintext_database_migrates_to_encrypted_database(tmp_path: Path) -> No
     conn.execute(f"PRAGMA key='{_NEW_PASSWORD}'")
     assert conn.execute("SELECT value FROM migration_probe").fetchone()[0] == "preserved"
     conn.close()
+
+
+def _file_in_use_error() -> PermissionError:
+    error = PermissionError("file is in use")
+    error.winerror = 32
+    return error
+
+
+def test_plaintext_migration_file_briefly_in_use_retries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    db_path = tmp_path / "plaintext.db"
+    ImageIndexRepository(db_path, key="").close()
+    real_replace = os.replace
+    failures = [_file_in_use_error(), _file_in_use_error()]
+
+    def replace(source: Path, target: Path) -> None:
+        if failures:
+            raise failures.pop()
+        real_replace(source, target)
+
+    monkeypatch.setattr(_connection.os, "replace", replace)
+
+    # Act
+    ImageIndexRepository(db_path, key=_NEW_PASSWORD).close()
+
+    # Assert
+    assert not failures
+    assert not _connection.is_plaintext_database(db_path)
+
+
+def test_plaintext_migration_file_stays_in_use_keeps_original(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    db_path = tmp_path / "plaintext.db"
+    ImageIndexRepository(db_path, key="").close()
+
+    def replace(source: Path, target: Path) -> None:
+        raise _file_in_use_error()
+
+    monkeypatch.setattr(_connection.os, "replace", replace)
+    monkeypatch.setattr(_connection, "_FILE_IN_USE_TIMEOUT_S", 0.05)
+
+    # Act / Assert — the original stays readable and no partial copy remains.
+    with pytest.raises(PermissionError):
+        ImageIndexRepository(db_path, key=_NEW_PASSWORD)
+    assert _connection.is_plaintext_database(db_path)
+    assert [path.name for path in tmp_path.iterdir()] == ["plaintext.db"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows file locking")
+def test_plaintext_migration_open_handle_released_succeeds(tmp_path: Path) -> None:
+    # Arrange — another program has the database open when migration starts.
+    db_path = tmp_path / "plaintext.db"
+    ImageIndexRepository(db_path, key="").close()
+    handle = db_path.open("rb")
+    release = threading.Timer(1.0, handle.close)
+    release.start()
+
+    # Act
+    try:
+        ImageIndexRepository(db_path, key=_NEW_PASSWORD).close()
+    finally:
+        release.join()
+
+    # Assert
+    assert not _connection.is_plaintext_database(db_path)
 
 
 @pytest.mark.parametrize("byte_length", [32, 48])
