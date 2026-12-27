@@ -24,12 +24,18 @@ These packages are required at runtime by the application.
 | [rawpy](https://pypi.org/project/rawpy/) | RAW image decoding — wraps libraw to extract embedded JPEG previews or full-colour bitmaps from CR2, CR3, NEF, ARW, DNG, ORF, RW2, PEF, RAF, RWL, SRW files | MIT | https://github.com/letmaik/rawpy |
 | [av](https://pypi.org/project/av/) (PyAV) | Video thumbnail and preview extraction — wraps FFmpeg to decode frames from MP4, MOV, AVI, MKV, WMV, M4V, MTS, M2TS, 3GP, WebM, and FLV files; uses the embedded thumbnail when present, otherwise extracts a frame at 1/3 of the duration; applies rotation from the `tkhd` display matrix | BSD-3-Clause | https://github.com/PyAV-Org/PyAV |
 | [sqlcipher3](https://pypi.org/project/sqlcipher3/) | Encrypted SQLite database — stores the image index at rest using AES-256 via SQLCipher; exposes the standard Python `sqlite3` API | MIT | https://github.com/coleifer/sqlcipher3 |
-| [SQLite Vec1](https://sqlite.org/vec1.html) | Windows vector-search extension | Public domain | https://sqlite.org/vec1.html |
+| [SQLite Vec1](https://sqlite.org/vec1.html) | Vector-search extension for AI search, bundled in the Windows, Linux, and macOS installers | Public domain | https://sqlite.org/vec1.html |
 | [cryptography](https://pypi.org/project/cryptography/) | Thumbnail and preview cache encryption — AES-256-GCM symmetric encryption of cached thumbnail PNGs and preview JPEGs on disk; key derivation and wrapped-key model for password changes | Apache-2.0 OR BSD-3-Clause | https://cryptography.io |
 | [pyvips](https://pypi.org/project/pyvips/) | Large-image rendering — Python bindings for libvips; used to decode images exceeding 100 MP (panoramas, large TIFFs, medium-format scans) via streaming tile I/O so memory use stays constant; initialised lazily | MIT | https://github.com/libvips/pyvips |
 | [pyvips-binary](https://pypi.org/project/pyvips-binary/) | Pre-built libvips shared library — bundled libvips binary wheels that provide the native library for `pyvips` on Windows and Linux without a separate system install | LGPL-3.0-or-later | https://github.com/kleisauke/pyvips-binary |
 | [open-clip-torch](https://pypi.org/project/open-clip-torch/) | AI search and AI indexing — loads the CLIP model/tokenizer used to embed images and text; downloads its runtime cache into the per-database user folder under `~/.donkeylens/data/<db-stem>/open_clip/` | MIT | https://github.com/mlfoundations/open_clip |
 | [transformers](https://pypi.org/project/transformers/) | Loads the XLM-R text encoder and tokenizer used by the multilingual OpenCLIP model | Apache-2.0 | https://github.com/huggingface/transformers |
+| [huggingface-hub](https://pypi.org/project/huggingface-hub/) | Downloads and caches the AI model and tokenizer | Apache-2.0 | https://github.com/huggingface/huggingface_hub |
+| [torch](https://pypi.org/project/torch/) (PyTorch) | Runs the CLIP model for AI search and AI indexing | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib | https://github.com/pytorch/pytorch |
+| [torchvision](https://pypi.org/project/torchvision/) | Image preprocessing for the CLIP model | BSD-3-Clause | https://github.com/pytorch/vision |
+| [mcp](https://pypi.org/project/mcp/) | Optional local MCP server | MIT | https://github.com/modelcontextprotocol/python-sdk |
+| [certifi](https://pypi.org/project/certifi/) | Certificate bundle for HTTPS downloads | MPL-2.0 | https://github.com/certifi/python-certifi |
+| [Markdown](https://pypi.org/project/Markdown/) | Renders Markdown documents inside the application | BSD-3-Clause | https://github.com/Python-Markdown/markdown |
 | [sentencepiece](https://pypi.org/project/sentencepiece/) | Tokenizes multilingual XLM-R text for AI image search | Apache-2.0 | https://github.com/google/sentencepiece |
 
 The `pyvips-binary` wheel contains dynamically loaded, separate shared-library
@@ -68,6 +74,8 @@ These packages are used to build and package donkeylens from source.
 | [wheel](https://pypi.org/project/wheel/) | Builds the standard Python wheel distribution from the setuptools backend | MIT | https://github.com/pypa/wheel |
 | [PyInstaller](https://pypi.org/project/pyinstaller/) | Freezes the GUI into a self-contained binary (`donkeylens.app` / `donkeylens.exe`) that runs without a Python installation | GPL-2.0-or-later with Bootloader Exception | https://pyinstaller.org |
 | [WiX Toolset v6](https://www.nuget.org/packages/wix) *(Windows installer)* | Compiles the `donkeylens.wxs` descriptor into a distributable MSI installer for Windows | Microsoft Reciprocal License (MS-RL) | https://wixtoolset.org |
+| [uv](https://pypi.org/project/uv/) | Installs the locked dependencies for development, CI, and release builds | MIT OR Apache-2.0 | https://github.com/astral-sh/uv |
+| [packaging](https://pypi.org/project/packaging/) | Version and requirement parsing in the build scripts | Apache-2.0 OR BSD-2-Clause | https://github.com/pypa/packaging |
 
 > **PyInstaller Bootloader Exception:** The PyInstaller bootloader (the stub
 > that loads your frozen application) is licensed under the Apache 2.0 License.
@@ -110,7 +118,7 @@ These packages are used during development and CI, not shipped in releases.
 | [pytest](https://pypi.org/project/pytest/) | Test runner — executes all unit and integration tests under `tests/` | MIT | https://docs.pytest.org |
 | [pytest-qt](https://pypi.org/project/pytest-qt/) | Qt/PySide6 test helpers — provides the `qtbot` fixture used in GUI tests to drive the live QML window | MIT | https://github.com/pytest-dev/pytest-qt |
 | [pytest-timeout](https://pypi.org/project/pytest-timeout/) | Enforces per-test timeouts and emits stack dumps for wedged native/Qt tests | MIT | https://github.com/pytest-dev/pytest-timeout |
-| [mypy](https://pypi.org/project/mypy/) | Static type checker — enforces `--strict` type correctness across the entire `src/` tree | MIT | https://www.mypy-lang.org |
+| [Pyright](https://pypi.org/project/pyright/) | Static type checker — run by the CI quality gate against a recorded baseline | MIT | https://github.com/microsoft/pyright |
 
 ---
 

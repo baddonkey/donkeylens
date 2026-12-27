@@ -97,8 +97,10 @@ folder.
 
 Download `donkeylens-<version>-linux-amd64.deb` or
 `donkeylens-<version>-linux-arm64.deb` (Debian/Ubuntu), or
-`donkeylens-<version>-linux-x86_64.rpm` (Fedora/openSUSE), from the Releases page
-and install it with your package manager:
+`donkeylens-<version>-linux-x86_64.rpm` or
+`donkeylens-<version>-linux-aarch64.rpm` (Fedora/openSUSE), from the Releases page
+and install it with your package manager. Use the `arm64` or `aarch64` file on
+64-bit ARM computers:
 
 ```bash
 # Debian / Ubuntu
@@ -449,11 +451,9 @@ Vec1 is the only AI backend. If you have an older FAISS AI index, run **AI
 Full Scan** for every indexed folder to rebuild the AI index from the originals;
 see [Rebuilding an older AI index](#rebuilding-an-older-ai-index).
 
-Packaged native Vec1 loading is being added for Windows, Linux, and macOS on
-Apple silicon; those artifacts have not yet been validated. For editable
-checkouts, see [From source](#from-source) for the developer staging command
-being added. AI features may be unavailable in source installs until the
-extension and source-run loading support are ready.
+The Windows, Linux, and macOS (Apple silicon) installers include the Vec1
+extension. If you run DonkeyLens from source, build it once before using AI
+features; see [From source](#from-source).
 
 Note for macOS Intel users: AI features are unavailable on macOS Intel (x86_64)
 targets and are shown disabled in **Settings**. This is due to PyTorch support
@@ -783,12 +783,6 @@ substrings. Multiple values are comma-separated and all must be present. The
 default `tags:=` filter searches the effective collection: embedded keywords
 not excluded for that image, plus custom sidecar tags. Excluding all embedded
 keywords does not exclude custom tags.
-
-Tag values are matched case-insensitively as complete values, not as words or
-substrings. Commas separate multiple tags, and every listed value must be
-present. The default `tags:=` filter searches the effective collection:
-embedded keywords not excluded for that image, plus custom sidecar tags.
-Excluding all embedded keywords does not exclude custom tags.
 
 Description filters perform case-insensitive substring matching across both
 embedded and custom descriptions. Unlike exact tags, they can match inside a
@@ -2207,10 +2201,10 @@ The **Reset Database…** button is disabled while indexing is in progress.
 
 ## 16. FAQ
 
-**Q: Why does the status bar say "Indexing…" even after I switch tabs?**  
-A: The indexer runs in the background across all tabs. The pulsing blue dot in
-the status bar lets you know it is still working. You can continue searching
-and browsing while indexing proceeds.
+**Q: Why does a folder name keep pulsing in the status bar when I switch tabs?**  
+A: DonkeyLens is still working on that folder in the background, for example
+indexing it or building previews. You can continue searching and browsing in the
+meantime. See [Indexing Progress](#5-indexing-progress).
 
 **Q: I closed the app mid-scan. Will I lose my progress?**  
 A: No. DonkeyLens saves the queue state when it closes. Next time you unlock the

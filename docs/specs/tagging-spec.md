@@ -221,12 +221,18 @@ without preventing subsequent targets from being processed.
 
 ## 5. Tagged Derivatives
 
-The derivative exporter preserves source formats and relative folder structure,
-requires an output directory outside indexed source roots, and never copies
-sidecars. It merges custom free tags with embedded keywords that are not
-excluded, removes case-insensitive duplicates, then writes and verifies XMP
-Subject and IPTC Keywords on a temporary copy before finalizing it.
+The derivative exporter creates one copy per selected flavour. The Original
+flavour copies the source bytes without conversion or metadata writes. Converted
+flavours write JPEG, PNG, or TIFF and use one of three metadata modes: None,
+Original, or Custom. The output directory must be outside indexed source roots,
+relative folder structure is preserved when that option is selected, and
+sidecars are never copied.
 
-Images with no custom tags or included embedded keywords are skipped, as are
-existing destinations. Failed or canceled writes do not modify the original.
-"
+In Custom mode, the exporter merges custom free tags with embedded keywords that
+are not excluded, removes case-insensitive duplicates, then writes and verifies
+XMP Subject and IPTC Keywords on a temporary copy before finalizing it. If
+metadata cannot be written or verified, the converted copy is kept and the
+problem is recorded in an error report.
+
+Images without tags are still exported. Existing destinations are skipped.
+Failed or canceled writes do not modify the original.

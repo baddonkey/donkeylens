@@ -25,7 +25,7 @@ Target version (tag): **$ARGUMENTS**
 
 3. **Build the macOS ARM app bundle and DMG**
    - Run: `python scripts/build_macos.py --arch arm64`
-   - This uses [donkeylens-macos-arm.spec](../donkeylens-macos-arm.spec) with `target_arch='arm64'`.
+   - This uses [donkeylens-macos-arm.spec](../../../donkeylens-macos-arm.spec) with `target_arch='arm64'`.
    - The expected output artifact is `dist/donkeylens-<version>-macos-arm64.dmg`.
    - If the build fails, stop and show the error.
 

@@ -3,7 +3,7 @@ description: >
   Use when writing or updating user-facing documentation — user manual, README,
   release notes, feature descriptions, or screenshot generation. Knows the full
   feature set of donkeylens: lock screen, Search / Browse / Indexed-Folders tabs,
-  indexing queue, thumbnail building, status bar, CLI indexer, and keyboard shortcuts.
+  indexing queue, thumbnail building, status bar, and keyboard shortcuts.
 tools: [read, search, create, str_replace, run_in_terminal]
 user-invocable: true
 ---
@@ -16,7 +16,7 @@ who want to organise and search their photo library.
 
 ## Project Context
 
-donkeylens is a cross-platform desktop application and CLI tool that:
+donkeylens is a cross-platform desktop application that:
 - Scans image folders and extracts EXIF metadata via ExifTool
 - Stores metadata in an encrypted SQLite (SQLCipher) index
 - Provides full-text search over all metadata fields
@@ -31,7 +31,7 @@ donkeylens is a cross-platform desktop application and CLI tool that:
 | **Search tab** | Search bar, result list with thumbnails, Metadata panel, EXIF Tags panel, image preview |
 | **Browse tab** | Folder-tree navigation, same thumbnail/detail view |
 | **Indexed Folders tab** | Manage indexed directories — add, remove, enable/disable, rescan |
-| **Status bar** | Pulsing blue dot + "Indexing…" label during active indexing |
+| **Status bar** | Pulsing folder name while a folder operation is running, plus brief event messages |
 | **Progress panel** | Non-blocking overlay on Indexed Folders tab — queue position, progress bar, cancel |
 
 ## Key Capabilities
@@ -73,27 +73,23 @@ donkeylens is a cross-platform desktop application and CLI tool that:
 After updating `docs/user-manual.md`, regenerate the PDF:
 
 ```bash
-python scripts/export_manual_pdf.py
+uv run --no-project --with markdown --with pygments --with xhtml2pdf python scripts/export_manual_pdf.py
 ```
 
 This script converts the Markdown to HTML (via `markdown` + `pygments` for
-code blocks) and then renders the PDF using `weasyprint`. Both libraries are
-Python-only — no external tools required.
-
-Install once:
-```bash
-pip install weasyprint markdown pygments
-```
+code blocks) and renders the PDF with `weasyprint` when available, otherwise with
+`xhtml2pdf`. These libraries are not in `uv.lock`, so the command installs them
+in a temporary environment instead of `.venv`.
 
 The output is written to `docs/user-manual.pdf`. Screenshots must already exist
 in `docs/screenshots/` (run `scripts/take_screenshots.py` first if not).
-`docs/user-manual.pdf` is committed to the repository — always regenerate and
-stage it when the manual changes.
+`docs/user-manual.pdf` is committed to the repository. Regenerate it when the
+manual changes, but stage or commit it only when explicitly asked.
 
 When asked to produce the full documentation deliverable, always:
 1. Run `scripts/take_screenshots.py` to refresh screenshots
 2. Update `docs/user-manual.md`
-3. Run `scripts/export_manual_pdf.py` to produce `docs/user-manual.pdf`
+3. Run the PDF export command above to produce `docs/user-manual.pdf`
 
 ## Image Credits Checklist
 
