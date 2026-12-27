@@ -72,7 +72,7 @@ def main() -> None:
     print(f"Created {config.OUTPUT.relative_to(config.ROOT)} "
           f"({config.OUTPUT.stat().st_size / 1e6:.0f} MB)")
     print(f"Explore the demo data: donkeylens --db {config.DB_NAME}  "
-          f"(passphrase: {config.DB_PASSPHRASE})")
+          "(passphrase: see DB_PASSPHRASE in scripts/product_reel/config.py)")
 
 
 if __name__ == "__main__":
