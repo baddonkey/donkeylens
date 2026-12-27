@@ -113,22 +113,33 @@ desktop launcher, and provides the `/usr/bin/donkeylens` command.
 
 ### From source
 
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run
+this from the project root:
+
 ```bash
-pip install -e .
+uv sync --locked --no-default-groups --extra dev --python 3.13
 ```
 
-For an editable checkout, build the verified Vec1 native binary before using AI
-features:
+This creates an editable installation in `.venv` with the same dependency
+versions as the released installers. Do not use `pip install -e .`: it ignores
+`uv.lock` and can install newer, untested versions.
 
-```powershell
-python scripts\stage_vec1_development.py
+Build the verified Vec1 native binary before using AI features:
+
+```bash
+uv run --no-sync python scripts/stage_vec1_development.py
 ```
 
-On Linux or macOS, use `python scripts/stage_vec1_development.py` instead.
 This requires a native C compiler; the pinned, checksum-verified source files are
 part of the checkout. Non-editable Python installations do not currently include
 the extension, so their AI features are unavailable; metadata search remains
 available.
+
+Then start DonkeyLens:
+
+```bash
+uv run --no-sync donkeylens
+```
 
 ### Command-line options
 

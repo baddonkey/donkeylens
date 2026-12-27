@@ -149,7 +149,9 @@ unavailable.
 
 ## 9. Build and Test
 
-Install the package in the project environment with `pip install -e .`. Run
+Install the package in the project environment from the committed lock with
+`uv sync --locked --no-default-groups --extra dev --python 3.13`. Do not use
+`pip install -e .`, which ignores `uv.lock` and drifts from release builds. Run
 focused tests with pytest; run the full Qt suite using the repository's
 process-isolated test runner on Windows when native Qt teardown requires it.
 

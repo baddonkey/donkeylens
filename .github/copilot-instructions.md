@@ -59,10 +59,13 @@ tests/                             # Mirrors src/ structure
 ## Build & Run
 
 ```bash
-pip install -e .                                        # Install in dev mode
-donkeylens                                              # Launch GUI
-donkeylens --db animals                                 # Launch with named database
+uv sync --locked --no-default-groups --extra dev --python 3.13   # Install in dev mode
+uv run --no-sync donkeylens                                      # Launch GUI
+uv run --no-sync donkeylens --db animals                         # Launch with named database
 ```
+
+Never install with `pip install -e .`: it ignores `uv.lock`, so local versions
+drift from CI and release builds. Change dependencies through `uv lock`.
 
 ## Testing
 
