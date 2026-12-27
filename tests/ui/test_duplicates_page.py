@@ -58,6 +58,11 @@ def _event_clock_ms() -> int:
     return clock.msecsSinceReference()
 
 
+def _wait_past_event(qtbot: QtBot, timestamp: int) -> None:
+    # Synthetic timestamps run ahead of the clock; Qt ignores a drag that starts before the last one ended.
+    qtbot.waitUntil(lambda: _event_clock_ms() > timestamp, timeout=3000)
+
+
 @pytest.mark.parametrize("width", [760, 1300])
 def test_duplicates_page_detection_labels_align_with_controls(
     tmp_path: Path, qtbot: QtBot, width: int,
@@ -749,6 +754,7 @@ def test_duplicates_page_zoom_and_pan_preserve_linked_comparison(
         QCoreApplication.sendEvent(window, event)
     qtbot.waitUntil(lambda: float(flick.property("contentX")) > before, timeout=3000)
     qtbot.waitUntil(lambda: not flick.property("moving"), timeout=3000)
+    _wait_past_event(qtbot, timestamp + 90)
     compared_flick = _find_visual_item(compared, "zoomImageFlick")
     assert compared_flick is not None
 
@@ -771,6 +777,7 @@ def test_duplicates_page_zoom_and_pan_preserve_linked_comparison(
             event.setTimestamp(timestamp + step * 30)
             QCoreApplication.sendEvent(window, event)
         qtbot.waitUntil(lambda: not flick.property("moving"), timeout=3000)
+        _wait_past_event(qtbot, timestamp + 90)
 
     assert center_x(compared_flick) == pytest.approx(center_x(flick), abs=0.002)
     assert QMetaObject.invokeMethod(link, "click")
