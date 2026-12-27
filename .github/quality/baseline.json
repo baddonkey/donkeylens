@@ -2,14 +2,6 @@
   "pyright_version": "1.1.414",
   "diagnostics": [
     {
-      "file": "scripts/benchmark_vec1_ann.py",
-      "message": "\"connect\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
       "file": "scripts/build_linux.py",
       "message": "\"group\" is not a known attribute of \"None\"",
       "rule": "reportOptionalMemberAccess",
@@ -58,22 +50,6 @@
       "count": 1
     },
     {
-      "file": "scripts/diagnose_db_key.py",
-      "message": "\"DatabaseError\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "scripts/diagnose_db_key.py",
-      "message": "\"connect\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
       "file": "scripts/export_manual_pdf.py",
       "message": "Import \"weasyprint\" could not be resolved",
       "rule": "reportMissingImports",
@@ -85,14 +61,6 @@
       "file": "scripts/export_manual_pdf.py",
       "message": "Import \"xhtml2pdf\" could not be resolved",
       "rule": "reportMissingImports",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "scripts/rekey_db.py",
-      "message": "\"DatabaseError\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
       "severity": "error",
       "tool": "pyright",
       "count": 1
@@ -111,23 +79,7 @@
       "rule": "reportAttributeAccessIssue",
       "severity": "error",
       "tool": "pyright",
-      "count": 3
-    },
-    {
-      "file": "scripts/take_screenshots.py",
-      "message": "Argument of type \"Property\" cannot be assigned to parameter \"prev_source\" of type \"str | None\" in function \"_wait_for_preview\"\n\u00a0\u00a0Type \"Property\" is not assignable to type \"str | None\"\n\u00a0\u00a0\u00a0\u00a0\"Property\" is not assignable to \"str\"\n\u00a0\u00a0\u00a0\u00a0\"Property\" is not assignable to \"None\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 4
-    },
-    {
-      "file": "scripts/take_screenshots.py",
-      "message": "Cannot access attribute \"showNormal\" for class \"QObject\"\n\u00a0\u00a0Attribute \"showNormal\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
+      "count": 2
     },
     {
       "file": "scripts/take_screenshots.py",
@@ -146,57 +98,17 @@
       "count": 1
     },
     {
-      "file": "src/donkeylens/data/_connection.py",
-      "message": "\"Connection\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 2
-    },
-    {
-      "file": "src/donkeylens/data/_connection.py",
-      "message": "\"DatabaseError\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
+      "file": "src/donkeylens/indexing/ai_indexer_service.py",
+      "message": "Argument missing for parameter \"patch_size\"",
+      "rule": "reportCallIssue",
       "severity": "error",
       "tool": "pyright",
       "count": 1
     },
     {
-      "file": "src/donkeylens/data/_connection.py",
-      "message": "\"connect\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 4
-    },
-    {
-      "file": "src/donkeylens/data/ai_index_revision.py",
-      "message": "\"Connection\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/data/ai_vec1_repository.py",
-      "message": "\"Connection\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 8
-    },
-    {
-      "file": "src/donkeylens/data/ai_vec1_repository.py",
-      "message": "\"OperationalError\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/data/image_index_repository.py",
-      "message": "\"OperationalError\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
+      "file": "src/donkeylens/indexing/ai_indexer_service.py",
+      "message": "Argument of type \"Image\" cannot be assigned to parameter \"max_seq_len\" of type \"int | None\" in function \"__call__\"\n\u00a0\u00a0Type \"Image\" is not assignable to type \"int | None\"\n\u00a0\u00a0\u00a0\u00a0\"Image\" is not assignable to \"int\"\n\u00a0\u00a0\u00a0\u00a0\"Image\" is not assignable to \"None\"",
+      "rule": "reportArgumentType",
       "severity": "error",
       "tool": "pyright",
       "count": 1
@@ -243,6 +155,22 @@
     },
     {
       "file": "src/donkeylens/indexing/ai_indexer_service.py",
+      "message": "Argument of type \"str\" cannot be assigned to parameter \"force_naflex_patch_interp\" of type \"bool\" in function \"create_model_and_transforms\"\n\u00a0\u00a0\"str\" is not assignable to \"bool\"",
+      "rule": "reportArgumentType",
+      "severity": "error",
+      "tool": "pyright",
+      "count": 2
+    },
+    {
+      "file": "src/donkeylens/indexing/ai_indexer_service.py",
+      "message": "Argument of type \"str\" cannot be assigned to parameter \"force_naflex_vision\" of type \"bool\" in function \"create_model_and_transforms\"\n\u00a0\u00a0\"str\" is not assignable to \"bool\"",
+      "rule": "reportArgumentType",
+      "severity": "error",
+      "tool": "pyright",
+      "count": 2
+    },
+    {
+      "file": "src/donkeylens/indexing/ai_indexer_service.py",
       "message": "Argument of type \"str\" cannot be assigned to parameter \"force_patch_dropout\" of type \"float | None\" in function \"create_model_and_transforms\"\n\u00a0\u00a0Type \"str\" is not assignable to type \"float | None\"\n\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"float\"\n\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"None\"",
       "rule": "reportArgumentType",
       "severity": "error",
@@ -268,14 +196,6 @@
     {
       "file": "src/donkeylens/indexing/ai_indexer_service.py",
       "message": "Argument of type \"str\" cannot be assigned to parameter \"image_std\" of type \"Tuple[float, ...] | None\" in function \"create_model_and_transforms\"\n\u00a0\u00a0Type \"str\" is not assignable to type \"Tuple[float, ...] | None\"\n\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"Tuple[float, ...]\"\n\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"None\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 2
-    },
-    {
-      "file": "src/donkeylens/indexing/ai_indexer_service.py",
-      "message": "Argument of type \"str\" cannot be assigned to parameter \"jit\" of type \"bool\" in function \"create_model_and_transforms\"\n\u00a0\u00a0\"str\" is not assignable to \"bool\"",
       "rule": "reportArgumentType",
       "severity": "error",
       "tool": "pyright",
@@ -323,16 +243,16 @@
     },
     {
       "file": "src/donkeylens/indexing/ai_indexer_service.py",
-      "message": "Cannot assign to attribute \"HF_HUB_OFFLINE\" for class \"ModuleType\"\n\u00a0\u00a0Attribute \"HF_HUB_OFFLINE\" is unknown",
+      "message": "Cannot access attribute \"to\" for class \"List[Tensor]\"\n\u00a0\u00a0Attribute \"to\" is unknown",
       "rule": "reportAttributeAccessIssue",
       "severity": "error",
       "tool": "pyright",
-      "count": 2
+      "count": 1
     },
     {
       "file": "src/donkeylens/indexing/ai_indexer_service.py",
-      "message": "Import \"certifi\" could not be resolved",
-      "rule": "reportMissingImports",
+      "message": "Cannot access attribute \"to\" for class \"Tuple[Tensor, Tensor]\"\n\u00a0\u00a0Attribute \"to\" is unknown",
+      "rule": "reportAttributeAccessIssue",
       "severity": "error",
       "tool": "pyright",
       "count": 1
@@ -340,22 +260,6 @@
     {
       "file": "src/donkeylens/indexing/image_utils.py",
       "message": "Argument of type \"int\" cannot be assigned to parameter \"method\" of type \"Transpose\" in function \"transpose\"\n\u00a0\u00a0\"int\" is not assignable to \"Transpose\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/indexing/indexer_service.py",
-      "message": "Argument of type \"list[tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None]]\" cannot be assigned to parameter \"items\" of type \"list[tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None, float | None]]\" in function \"upsert_images_batch\"\n\u00a0\u00a0\"list[tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None]]\" is not assignable to \"list[tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None, float | None]]\"\n\u00a0\u00a0\u00a0\u00a0Type parameter \"_T@list\" is invariant, but \"tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None]\" is not the same as \"tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None, float | None]\"\n\u00a0\u00a0\u00a0\u00a0Consider switching from \"list\" to \"Sequence\" which is covariant",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/indexing/indexer_service.py",
-      "message": "Argument of type \"tuple[str, str, float, int, Dict[str, str], str, int | None, float | None]\" cannot be assigned to parameter \"object\" of type \"tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None]\" in function \"append\"\n\u00a0\u00a0\"tuple[str, str, float, int, Dict[str, str], str, int | None, float | None]\" is not assignable to \"tuple[str, str, float, int, dict[Unknown, Unknown], str, int | None]\"\n\u00a0\u00a0\u00a0\u00a0Tuple size mismatch; expected 7 but received 8",
       "rule": "reportArgumentType",
       "severity": "error",
       "tool": "pyright",
@@ -434,22 +338,6 @@
       "count": 2
     },
     {
-      "file": "src/donkeylens/ui/models/folder_list_model.py",
-      "message": "Cannot access attribute \"DisplayRole\" for class \"type[Qt]\"\n\u00a0\u00a0Attribute \"DisplayRole\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/models/folder_list_model.py",
-      "message": "Cannot access attribute \"UserRole\" for class \"type[Qt]\"\n\u00a0\u00a0Attribute \"UserRole\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 10
-    },
-    {
       "file": "src/donkeylens/ui/models/free_tag_list_model.py",
       "message": "Cannot access attribute \"DisplayRole\" for class \"type[Qt]\"\n\u00a0\u00a0Attribute \"DisplayRole\" is unknown",
       "rule": "reportAttributeAccessIssue",
@@ -490,30 +378,6 @@
       "count": 6
     },
     {
-      "file": "src/donkeylens/ui/providers/raw_image_provider.py",
-      "message": "\"LibRawError\" is not exported from module \"rawpy\"",
-      "rule": "reportPrivateImportUsage",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/providers/raw_image_provider.py",
-      "message": "\"ThumbFormat\" is not exported from module \"rawpy\"",
-      "rule": "reportPrivateImportUsage",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/providers/thumb_image_provider.py",
-      "message": "Argument of type \"Literal['PNG']\" cannot be assigned to parameter \"format\" of type \"bytes | bytearray | memoryview[int] | None\" in function \"loadFromData\"\n\u00a0\u00a0Type \"Literal['PNG']\" is not assignable to type \"bytes | bytearray | memoryview[int] | None\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"bytes\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"bytearray\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"memoryview[int]\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"None\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
       "file": "src/donkeylens/ui/providers/thumb_image_provider.py",
       "message": "Argument of type \"Literal['PNG']\" cannot be assigned to parameter \"format\" of type \"bytes | bytearray | memoryview[int] | None\" in function \"load\"\n\u00a0\u00a0Type \"Literal['PNG']\" is not assignable to type \"bytes | bytearray | memoryview[int] | None\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"bytes\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"bytearray\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"memoryview[int]\"\n\u00a0\u00a0\u00a0\u00a0\"Literal['PNG']\" is not assignable to \"None\"",
       "rule": "reportArgumentType",
@@ -530,28 +394,36 @@
       "count": 1
     },
     {
-      "file": "src/donkeylens/ui/qml/CustomTaggingSettings.qml",
-      "message": "Unqualified access",
-      "rule": "unqualified",
+      "file": "src/donkeylens/ui/qml/DateFilterRow.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
       "severity": "warning",
       "tool": "qmllint",
       "count": 3
     },
     {
-      "file": "src/donkeylens/ui/qml/FoldersPanel.qml",
-      "message": "Detected height on an item that is managed by a layout. This is undefined behavior; use implictHeight or Layout.preferredHeight instead.",
-      "rule": "Quick.layout-positioning",
+      "file": "src/donkeylens/ui/qml/DerivativeExportDialog.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
       "severity": "warning",
       "tool": "qmllint",
-      "count": 3
+      "count": 9
     },
     {
-      "file": "src/donkeylens/ui/qml/FoldersPanel.qml",
-      "message": "Detected width on an item that is managed by a layout. This is undefined behavior; use implicitWidth or Layout.preferredWidth instead.",
-      "rule": "Quick.layout-positioning",
+      "file": "src/donkeylens/ui/qml/DerivativeExportPage.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
       "severity": "warning",
       "tool": "qmllint",
-      "count": 2
+      "count": 7
+    },
+    {
+      "file": "src/donkeylens/ui/qml/DuplicatesPage.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 7
     },
     {
       "file": "src/donkeylens/ui/qml/FoldersPanel.qml",
@@ -567,15 +439,7 @@
       "rule": "unqualified",
       "severity": "warning",
       "tool": "qmllint",
-      "count": 301
-    },
-    {
-      "file": "src/donkeylens/ui/qml/GpuBackendConsentDialog.qml",
-      "message": "Detected height on an item that is managed by a layout. This is undefined behavior; use implictHeight or Layout.preferredHeight instead.",
-      "rule": "Quick.layout-positioning",
-      "severity": "warning",
-      "tool": "qmllint",
-      "count": 1
+      "count": 233
     },
     {
       "file": "src/donkeylens/ui/qml/GpuBackendConsentDialog.qml",
@@ -586,20 +450,52 @@
       "count": 24
     },
     {
-      "file": "src/donkeylens/ui/qml/Main.qml",
-      "message": "Detected height on an item that is managed by a layout. This is undefined behavior; use implictHeight or Layout.preferredHeight instead.",
-      "rule": "Quick.layout-positioning",
-      "severity": "warning",
-      "tool": "qmllint",
-      "count": 37
-    },
-    {
-      "file": "src/donkeylens/ui/qml/Main.qml",
-      "message": "Detected width on an item that is managed by a layout. This is undefined behavior; use implicitWidth or Layout.preferredWidth instead.",
-      "rule": "Quick.layout-positioning",
+      "file": "src/donkeylens/ui/qml/ImageSetFilterCondition.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
       "severity": "warning",
       "tool": "qmllint",
       "count": 5
+    },
+    {
+      "file": "src/donkeylens/ui/qml/ImageSetFilterNode.qml",
+      "message": "Member \"depth\" not found on type (component in src/donkeylens/ui/qml/ImageSetFilterNode.qml)::item with type QObject",
+      "rule": "missing-property",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 1
+    },
+    {
+      "file": "src/donkeylens/ui/qml/ImageSetFilterNode.qml",
+      "message": "Member \"value\" not found on type (component in src/donkeylens/ui/qml/ImageSetFilterNode.qml)::item with type QObject",
+      "rule": "missing-property",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 1
+    },
+    {
+      "file": "src/donkeylens/ui/qml/ImageSetFilterNode.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 1
+    },
+    {
+      "file": "src/donkeylens/ui/qml/Main.qml",
+      "message": "Member \"accepted\" not found on type QWebEngineNavigationRequest",
+      "rule": "missing-property",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 1
+    },
+    {
+      "file": "src/donkeylens/ui/qml/Main.qml",
+      "message": "Member \"contentY\" not found on type QQuickControl::contentItem with type QQuickItem",
+      "rule": "missing-property",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 1
     },
     {
       "file": "src/donkeylens/ui/qml/Main.qml",
@@ -631,15 +527,23 @@
       "rule": "unqualified",
       "severity": "warning",
       "tool": "qmllint",
-      "count": 847
+      "count": 845
     },
     {
-      "file": "src/donkeylens/ui/qml/TaggingDrawer.qml",
-      "message": "Detected height on an item that is managed by a layout. This is undefined behavior; use implictHeight or Layout.preferredHeight instead.",
-      "rule": "Quick.layout-positioning",
+      "file": "src/donkeylens/ui/qml/Main.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
       "severity": "warning",
       "tool": "qmllint",
-      "count": 3
+      "count": 14
+    },
+    {
+      "file": "src/donkeylens/ui/qml/SetsPage.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 4
     },
     {
       "file": "src/donkeylens/ui/qml/TaggingDrawer.qml",
@@ -647,7 +551,15 @@
       "rule": "unqualified",
       "severity": "warning",
       "tool": "qmllint",
-      "count": 54
+      "count": 48
+    },
+    {
+      "file": "src/donkeylens/ui/qml/TaggingDrawer.qml",
+      "message": "var declaration in block scope is hoisted to function scope\nReplace it with const or let to silence the warning\n",
+      "rule": "block-scope-var-declaration",
+      "severity": "warning",
+      "tool": "qmllint",
+      "count": 4
     },
     {
       "file": "src/donkeylens/ui/view_models/app_controller.py",
@@ -675,120 +587,8 @@
     },
     {
       "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | None\" cannot be assigned to parameter \"source_path\" of type \"str\" in function \"copy_selected_tags\"\n\u00a0\u00a0Type \"str | None\" is not assignable to type \"str\"\n\u00a0\u00a0\u00a0\u00a0\"None\" is not assignable to \"str\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"date_from\" of type \"int | None\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"int | None\"\n\u00a0\u00a0\u00a0\u00a0Type \"str\" is not assignable to type \"int | None\"\n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"int\"\n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"None\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"date_to\" of type \"int | None\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"int | None\"\n\u00a0\u00a0\u00a0\u00a0Type \"str\" is not assignable to type \"int | None\"\n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"int\"\n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"None\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"ext_filter\" of type \"str\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"str\"\n\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"str\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"marked_only\" of type \"bool\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"bool\"\n\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"bool\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"offset\" of type \"int\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"int\"\n\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"int\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"page_size\" of type \"int\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"int\"\n\u00a0\u00a0\u00a0\u00a0\"str\" is not assignable to \"int\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"path_filter\" of type \"List[str] | None\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"List[str] | None\"\n\u00a0\u00a0\u00a0\u00a0Type \"int\" is not assignable to type \"List[str] | None\"\n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"List[str]\"\n\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"None\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"query\" of type \"str\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"str\"\n\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"str\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"restrict_to_enabled_folders\" of type \"bool\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"bool\"\n\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"bool\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "Argument of type \"str | list[str] | bool | int | None\" cannot be assigned to parameter \"sort_by\" of type \"str\" in function \"__init__\"\n\u00a0\u00a0Type \"str | list[str] | bool | int | None\" is not assignable to type \"str\"\n\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"str\"",
-      "rule": "reportArgumentType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
       "message": "Type \"str | int | bool\" is not assignable to return type \"str\"\n\u00a0\u00a0Type \"str | int | bool\" is not assignable to type \"str\"\n\u00a0\u00a0\u00a0\u00a0\"int\" is not assignable to \"str\"",
       "rule": "reportReturnType",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "\"DatabaseError\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "\"Error\" is not a known attribute of module \"sqlcipher3\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 2
-    },
-    {
-      "file": "src/donkeylens/ui/view_models/app_controller.py",
-      "message": "\"Image\" is not defined",
-      "rule": "reportUndefinedVariable",
       "severity": "error",
       "tool": "pyright",
       "count": 1
@@ -813,22 +613,6 @@
       "file": "src/donkeylens/ui/workers/thumb_worker.py",
       "message": "\"LANCZOS\" is not a known attribute of module \"PIL.Image\"",
       "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/workers/thumb_worker.py",
-      "message": "\"LibRawError\" is not exported from module \"rawpy\"",
-      "rule": "reportPrivateImportUsage",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/ui/workers/thumb_worker.py",
-      "message": "\"ThumbFormat\" is not exported from module \"rawpy\"",
-      "rule": "reportPrivateImportUsage",
       "severity": "error",
       "tool": "pyright",
       "count": 1
@@ -859,112 +643,8 @@
     },
     {
       "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"bands\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"bands\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"cast\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"cast\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"colourspace\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"colourspace\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"flatten\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"flatten\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"format\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"format\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"hasalpha\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"hasalpha\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"height\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"height\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"interpretation\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"interpretation\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"width\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"width\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "Cannot access attribute \"write_to_memory\" for class \"list[Unknown]\"\n\u00a0\u00a0Attribute \"write_to_memory\" is unknown",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
       "message": "\"Image\" is not a known attribute of \"None\"",
       "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"LANCZOS\" is not a known attribute of module \"PIL.Image\"",
-      "rule": "reportAttributeAccessIssue",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 3
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"LibRawError\" is not exported from module \"rawpy\"",
-      "rule": "reportPrivateImportUsage",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"ThumbFormat\" is not exported from module \"rawpy\"",
-      "rule": "reportPrivateImportUsage",
       "severity": "error",
       "tool": "pyright",
       "count": 1
@@ -978,88 +658,24 @@
       "count": 1
     },
     {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"bands\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"cast\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"colourspace\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"flatten\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"format\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"hasalpha\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"height\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"interpretation\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"width\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
-      "file": "src/donkeylens/utils/preview_render.py",
-      "message": "\"write_to_memory\" is not a known attribute of \"None\"",
-      "rule": "reportOptionalMemberAccess",
-      "severity": "error",
-      "tool": "pyright",
-      "count": 1
-    },
-    {
       "file": "src/donkeylens/utils/process_memory.py",
       "message": "\"sysconf\" is not a known attribute of module \"os\"",
+      "rule": "reportAttributeAccessIssue",
+      "severity": "error",
+      "tool": "pyright",
+      "count": 1
+    },
+    {
+      "file": "src/donkeylens/utils/release_smoke.py",
+      "message": "Cannot access attribute \"shape\" for class \"List[Tensor]\"\n\u00a0\u00a0Attribute \"shape\" is unknown",
+      "rule": "reportAttributeAccessIssue",
+      "severity": "error",
+      "tool": "pyright",
+      "count": 1
+    },
+    {
+      "file": "src/donkeylens/utils/release_smoke.py",
+      "message": "Cannot access attribute \"shape\" for class \"Tuple[Tensor, Tensor]\"\n\u00a0\u00a0Attribute \"shape\" is unknown",
       "rule": "reportAttributeAccessIssue",
       "severity": "error",
       "tool": "pyright",

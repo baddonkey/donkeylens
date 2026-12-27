@@ -58,6 +58,37 @@ def _event_clock_ms() -> int:
     return clock.msecsSinceReference()
 
 
+def _drag_horizontally(
+    qtbot: QtBot, window: QQuickWindow, flick: QQuickItem, start_x: float, end_x: float,
+) -> None:
+    """Drag between two fractions of the width in small steps, so the content follows the pointer."""
+    # With only a few large moves the content would move solely by the flick after release,
+    # which depends on the velocity Qt estimates and not on the drag distance.
+    steps = 12
+    points = [
+        flick.mapToScene(QPointF(
+            flick.width() * (start_x + (end_x - start_x) * step / steps), flick.height() * 0.4,
+        )).toPoint()
+        for step in range(steps + 1)
+    ]
+    left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+    events = [(QEvent.Type.MouseButtonPress, points[0], left, left)]
+    events += [(QEvent.Type.MouseMove, point, none, left) for point in points[1:]]
+    events.append((QEvent.Type.MouseButtonRelease, points[-1], left, none))
+    timestamp = _event_clock_ms()
+    for event_type, point, button, buttons in events:
+        event = QMouseEvent(
+            event_type, QPointF(point), QPointF(window.x() + point.x(), window.y() + point.y()),
+            button, buttons, Qt.KeyboardModifier.NoModifier,
+        )
+        timestamp += 10
+        event.setTimestamp(timestamp)
+        QCoreApplication.sendEvent(window, event)
+    qtbot.waitUntil(lambda: not flick.property("moving"), timeout=3000)
+    # The timestamps run ahead of the clock; the next gesture must not predate this one.
+    qtbot.waitUntil(lambda: _event_clock_ms() > timestamp, timeout=3000)
+
+
 @pytest.mark.parametrize("width", [760, 1300])
 def test_duplicates_page_detection_labels_align_with_controls(
     tmp_path: Path, qtbot: QtBot, width: int,
@@ -732,50 +763,18 @@ def test_duplicates_page_zoom_and_pan_preserve_linked_comparison(
     assert QMetaObject.invokeMethod(link, "click")
     assert float(compared.property("zoom")) == pytest.approx(1.728)
     before = float(flick.property("contentX"))
-    start = flick.mapToScene(QPointF(flick.width() * 0.7, flick.height() * 0.4)).toPoint()
-    middle = flick.mapToScene(QPointF(flick.width() * 0.5, flick.height() * 0.4)).toPoint()
-    end = flick.mapToScene(QPointF(flick.width() * 0.3, flick.height() * 0.4)).toPoint()
-    timestamp = _event_clock_ms()
-    for step, (event_type, pos, button, buttons) in enumerate((
-        (QEvent.Type.MouseButtonPress, start, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton),
-        (QEvent.Type.MouseMove, middle, Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton),
-        (QEvent.Type.MouseMove, end, Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton),
-        (QEvent.Type.MouseButtonRelease, end, Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton),
-    )):
-        scene = QPointF(pos)
-        global_pos = QPointF(window.x() + pos.x(), window.y() + pos.y())
-        event = QMouseEvent(event_type, scene, global_pos, button, buttons, Qt.KeyboardModifier.NoModifier)
-        event.setTimestamp(timestamp + step * 30)
-        QCoreApplication.sendEvent(window, event)
-    qtbot.waitUntil(lambda: float(flick.property("contentX")) > before, timeout=3000)
-    qtbot.waitUntil(lambda: not flick.property("moving"), timeout=3000)
+    _drag_horizontally(qtbot, window, flick, 0.7, 0.3)
+    assert float(flick.property("contentX")) > before
     compared_flick = _find_visual_item(compared, "zoomImageFlick")
     assert compared_flick is not None
 
     def center_x(item: QQuickItem) -> float:
         return (float(item.property("contentX")) + item.width() / 2) / float(item.property("contentWidth"))
 
-    def drag(start_x: float, end_x: float) -> None:
-        timestamp = _event_clock_ms()
-        points = [flick.mapToScene(QPointF(flick.width() * x, flick.height() * 0.4)).toPoint()
-                  for x in (start_x, (start_x + end_x) / 2, end_x)]
-        for step, (event_type, pos, button, buttons) in enumerate((
-            (QEvent.Type.MouseButtonPress, points[0], Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton),
-            (QEvent.Type.MouseMove, points[1], Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton),
-            (QEvent.Type.MouseMove, points[2], Qt.MouseButton.NoButton, Qt.MouseButton.LeftButton),
-            (QEvent.Type.MouseButtonRelease, points[2], Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton),
-        )):
-            global_pos = QPointF(window.x() + pos.x(), window.y() + pos.y())
-            event = QMouseEvent(event_type, QPointF(pos), global_pos, button, buttons,
-                                Qt.KeyboardModifier.NoModifier)
-            event.setTimestamp(timestamp + step * 30)
-            QCoreApplication.sendEvent(window, event)
-        qtbot.waitUntil(lambda: not flick.property("moving"), timeout=3000)
-
     assert center_x(compared_flick) == pytest.approx(center_x(flick), abs=0.002)
     assert QMetaObject.invokeMethod(link, "click")
     linked_center = center_x(compared_flick)
-    drag(0.3, 0.6)
+    _drag_horizontally(qtbot, window, flick, 0.3, 0.6)
     assert center_x(flick) < linked_center - 0.01
     assert center_x(compared_flick) == pytest.approx(linked_center)
     assert QMetaObject.invokeMethod(link, "click")

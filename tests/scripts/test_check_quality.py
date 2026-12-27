@@ -76,3 +76,15 @@ def test_quality_gate_deliberate_regression_returns_failure(
     # Assert
     assert result == 1
     assert "str is not assignable to int" in (gate.output / "summary.txt").read_text(encoding="utf-8")
+
+
+def test_quality_gate_message_with_checkout_path_is_portable(tmp_path: Path) -> None:
+    # Arrange
+    gate = QualityGate(tmp_path)
+    message = f'Member "depth" not found on type (component in {gate.root.as_posix()}/src/View.qml)'
+
+    # Act
+    actual = gate._portable(message)
+
+    # Assert
+    assert actual == 'Member "depth" not found on type (component in src/View.qml)'
