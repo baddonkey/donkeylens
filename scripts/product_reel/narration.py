@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from product_reel import config
+
 LINES: dict[str, str] = {
     "intro_1": "Every photo remembers something. The hard part is finding it again.",
     "intro_2": "Meet DonkeyLens: a calm, private home for your photo library, on your own computer.",
@@ -45,7 +47,22 @@ PRONUNCIATION: dict[str, str] = {
     "MCP": "M C P",
     "macOS": "mac O S",
     "Romansh": "Romansch",
+    "ExifTool": "Exif Tool",
+    "EXIF": "Exif",
+    "JSON": "Jason",
+    "PNG": "P N G",
+    "TIFF": "tiff",
+    "dot DonkeyLens": "dot Donkey Lens",
 }
+
+
+def lines() -> dict[str, str]:
+    """The captions of the production being made."""
+    if config.PRODUCTION == "training":
+        from product_reel.training_narration import TRAINING_LINES
+
+        return TRAINING_LINES
+    return LINES
 
 
 def spoken(text: str) -> str:

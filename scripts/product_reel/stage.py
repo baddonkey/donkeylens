@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 import json
-import shutil
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, Qt, QtMsgType, QUrl
-from PySide6.QtCore import qInstallMessageHandler
-from PySide6.QtGui import QGuiApplication, QImageReader, QKeyEvent, QMouseEvent
+from PySide6.QtCore import QCoreApplication, QEvent, QObject, QPointF, Qt
+from PySide6.QtCore import QTimer, QtMsgType, QUrl, qInstallMessageHandler
+from PySide6.QtGui import QGuiApplication, QImageReader, QKeyEvent, QKeySequence, QMouseEvent
 from PySide6.QtQml import QQmlApplicationEngine, QQmlExpression, qmlContext
 from PySide6.QtQuick import QQuickItem, QQuickWindow
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -36,6 +35,7 @@ from donkeylens.ui.view_models.app_controller import AppController
 from donkeylens.config import settings_path, thumb_cache_dir
 from product_reel import config
 from product_reel.capture import Recorder
+from product_reel.narration import lines
 
 Target = QQuickItem | tuple[float, float]
 
@@ -57,9 +57,13 @@ class Stage:
         self._voice: dict[str, dict[str, Any]] = json.loads(
             config.VOICE_MANIFEST.read_text(encoding="utf-8")
         )
+        self._lines = lines()
+        self._told = 0
+        self._part = ""
         self._voice_end = 0.0
         self._on_air = False
         self._next_frame = 0.0
+        self._modifiers = Qt.KeyboardModifier.NoModifier
         self._cursor = (config.WINDOW_SIZE[0] * 0.6, config.WINDOW_SIZE[1] * 0.7)
         self._start_application()
 
@@ -195,8 +199,21 @@ class Stage:
         if was_on_air:
             self.recorder.log("cut")
 
-    def action(self) -> None:
-        self._on_air = not self.rehearse
+    def roll(self, part: str = "all", film: bool = True) -> None:
+        """Begin a part of the video; without *film* it is only acted out."""
+        self._part, self._told = part, 0
+        self.recorder = Recorder(part)
+        self._next_frame = self._voice_end = 0.0
+        self._on_air = film and not self.rehearse
+        if self._on_air:
+            self.recorder.clear()
+            self.recorder.log("cursor", x=self._cursor[0], y=self._cursor[1])
+
+    def cut(self) -> None:
+        """End the part and store its recording."""
+        filmed, self._on_air = self._on_air, False
+        if filmed:
+            self.recorder.finish()
 
     @property
     def brisk(self) -> bool:
@@ -231,18 +248,33 @@ class Stage:
         self.recorder.log("voice", line=line, duration=self._voice[line]["duration"])
         self._voice_end = self.recorder.clock + self._voice[line]["duration"]
 
+    def tell(self, opening: str, gap: float = 0.45) -> None:
+        """Speak the next line of this lesson, which must begin with *opening*.
+
+        Naming the opening words keeps the story readable and catches a script
+        and narration that have drifted apart.
+        """
+        self._told += 1
+        line = f"{self._part}.{self._told:02d}"
+        if not self._lines.get(line, "").startswith(opening):
+            raise LookupError(f"{line} is {self._lines.get(line)!r}, not {opening!r}")
+        self.say(line, gap)
+
+    def all_told(self) -> bool:
+        return f"{self._part}.{self._told + 1:02d}" not in self._lines
+
     def hush(self, extra: float = 0.0) -> None:
         """Hold until the current line has been spoken."""
         self.pause(max(0.0, self._voice_end + extra - self.recorder.clock))
 
-    def chapter(self, title: str) -> None:
-        self.recorder.log("chapter", title=title)
+    def chapter(self, title: str, kicker: str = "") -> None:
+        self.recorder.log("chapter", title=title, kicker=kicker)
 
     @contextmanager
-    def card(self, name: str) -> Iterator[None]:
+    def card(self, name: str, **content: Any) -> Iterator[None]:
         """Cover the window with a full-screen title drawn by the compositor."""
         started = self.recorder.clock
-        self.recorder.log("card", name=name)
+        self.recorder.log("card", name=name, **content)
         event = self.recorder.events["card"][-1]
         yield
         event["seconds"] = self.recorder.clock - started
@@ -272,7 +304,8 @@ class Stage:
                 label = item.property("text")
                 if not isinstance(label, str):
                     continue
-                if text and label.replace("&", "") != text:
+                label = label.replace("&", "")  # keyboard mnemonics
+                if text and label != text:
                     continue
                 if starts and not label.startswith(starts):
                     continue
@@ -303,6 +336,11 @@ class Stage:
             raise LookupError(f"No object named {name}")
         return found
 
+    @property
+    def pointer(self) -> tuple[float, float]:
+        """Where the filmed mouse pointer is."""
+        return self._cursor
+
     def center(self, target: Target, at: tuple[float, float] = (0.5, 0.5)) -> tuple[float, float]:
         if isinstance(target, tuple):
             return target
@@ -319,6 +357,13 @@ class Stage:
     def wide(self) -> None:
         width, height = config.WINDOW_SIZE
         self.recorder.log("camera", x=width / 2, y=height / 2, zoom=1.0)
+
+    def frame(self, target: QQuickItem, seconds: float = 2.4, margin: float = 6) -> None:
+        """Draw a highlight around a control, without touching it."""
+        corner = target.mapToScene(QPointF(0, 0))
+        self.recorder.log("frame", x=corner.x() - margin, y=corner.y() - margin,
+                          w=target.width() + 2 * margin, h=target.height() + 2 * margin,
+                          seconds=seconds)
 
     # -- Hands -------------------------------------------------------------
 
@@ -354,26 +399,48 @@ class Stage:
         which can deadlock with image providers running on other threads.
         """
         point = QPointF(*self._cursor)
-        event = QMouseEvent(
-            kind, point, point, point, button, buttons, Qt.KeyboardModifier.NoModifier)
+        event = QMouseEvent(kind, point, point, point, button, buttons, self._modifiers)
         # Without a time, Qt takes any two clicks for a double-click.
         event.setTimestamp(int(time.monotonic() * 1000))
         QCoreApplication.postEvent(self.window, event)
 
     def click(self, target: Target, at: tuple[float, float] = (0.5, 0.5)) -> None:
+        self._require_visible(target, at)
         self.move(target, at)
         self.pause(0.12)
         self.press()
 
-    def press(self) -> None:
+    def _require_visible(self, target: Target, at: tuple[float, float]) -> None:
+        """Refuse a click on something scrolled out of view: it would hit nothing."""
+        if isinstance(target, tuple):
+            return
+        point = QPointF(*self.center(target, at))
+        around = target.parentItem()
+        while around is not None:
+            if around.clip() and not around.contains(around.mapFromScene(point)):
+                raise LookupError(f"{target.objectName() or target.property('text')!r} "
+                                  "is scrolled out of view")
+            around = around.parentItem()
+
+    def press(self, button: Qt.MouseButton = Qt.MouseButton.LeftButton) -> None:
         if self.brisk:
             self.wait(0.4)  # let closing dialogs go away, as on-air pacing does
         self.recorder.log("click", x=self._cursor[0], y=self._cursor[1])
-        left = Qt.MouseButton.LeftButton
-        self._mouse(QEvent.Type.MouseButtonPress, left, left)
+        self._mouse(QEvent.Type.MouseButtonPress, button, button)
         self.pause(0.09)
-        self._mouse(QEvent.Type.MouseButtonRelease, left, Qt.MouseButton.NoButton)
+        self._mouse(QEvent.Type.MouseButtonRelease, button, Qt.MouseButton.NoButton)
         self.wait(0.05)
+
+    def shift_click(self, target: Target, at: tuple[float, float] = (0.5, 0.5)) -> None:
+        self.recorder.log("keys", text="Shift + click")
+        self._modifiers = Qt.KeyboardModifier.ShiftModifier
+        self.click(target, at)
+        self._modifiers = Qt.KeyboardModifier.NoModifier
+
+    def right_click(self, target: Target, at: tuple[float, float] = (0.5, 0.5)) -> None:
+        self.move(target, at)
+        self.pause(0.12)
+        self.press(Qt.MouseButton.RightButton)
 
     def pretend_click(self, target: Target) -> None:
         """Show a click that would open a native file dialog, without opening it."""
@@ -393,6 +460,38 @@ class Stage:
     def key(self, key: Qt.Key) -> None:
         self._key(key)
         self.wait(0.05)
+
+    def shortcut(self, shown: str, *names: str) -> None:
+        """Press a keyboard shortcut and show it to the viewer.
+
+        Queued key events do not pass Qt's shortcut map, so the enabled
+        ``Shortcut`` object is activated itself.
+        """
+        self.recorder.log("keys", text=shown)
+        self.pause(0.25)
+        wanted: set[str] = set()
+        for name in names or (shown,):
+            wanted |= _key_names(name)
+        for item in self.window.findChildren(QObject):
+            if item.metaObject().className() != "QQuickShortcut" or not item.property("enabled"):
+                continue
+            if wanted & self._sequences(item):
+                timer = QTimer()  # fires from the event loop, like a real key press
+                timer.setSingleShot(True)
+                timer.timeout.connect(item.activated)  # type: ignore[attr-defined]
+                timer.start(0)
+                self.wait(0.1)
+                return
+        raise LookupError(f"No enabled shortcut for {shown}")
+
+    @staticmethod
+    def _sequences(shortcut: QObject) -> set[str]:
+        # Standard keys such as "find next" arrive as numbers.
+        standard = [QKeySequence.StandardKey(value) for value in shortcut.property("sequences")
+                    if isinstance(value, int)]
+        return {shortcut.property("portableText")}.union(
+            *({sequence.toString() for sequence in QKeySequence.keyBindings(key)}
+              for key in standard))
 
     def _key(self, key: Qt.Key, text: str = "") -> None:
         for kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
@@ -427,6 +526,14 @@ class Stage:
         return path
 
 
+def _key_names(name: str) -> set[str]:
+    """Key combinations for "Ctrl+T", or for a standard key such as "FindNext"."""
+    if name in QKeySequence.StandardKey.__members__:
+        bindings = QKeySequence.keyBindings(QKeySequence.StandardKey[name])
+        return {sequence.toString() for sequence in bindings}
+    return {QKeySequence(name).toString()}
+
+
 def _is_loading(image: QQuickItem) -> bool:
     context = qmlContext(image)
     if context is None:  # icons created by Qt itself
@@ -434,8 +541,3 @@ def _is_loading(image: QQuickItem) -> bool:
     value: Any = QQmlExpression(context, image, "status === Image.Loading").evaluate()
     return bool(value[0] if isinstance(value, tuple) else value)
 
-
-def clear_capture() -> None:
-    if config.CAPTURE_DIR.exists():
-        shutil.rmtree(config.CAPTURE_DIR)
-    config.CAPTURE_DIR.mkdir(parents=True)

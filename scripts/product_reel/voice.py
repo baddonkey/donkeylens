@@ -12,7 +12,8 @@ import wave
 from pathlib import Path
 
 from product_reel import config
-from product_reel.narration import LINES, spoken
+from product_reel.narration import lines as narration_lines
+from product_reel.narration import spoken
 
 _RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 _MODEL_FILES = {
@@ -74,12 +75,27 @@ def _synthesize(lines: list[dict[str, str]], voice: str, speed: float) -> None:
         raise RuntimeError("Voice synthesis failed")
 
 
-def build_voice(voice: str, speed: float) -> None:
-    """Synthesize missing lines and write the id -> file/duration manifest."""
+def build_voices(voices: dict[str, str], speed: float) -> None:
+    """Synthesize missing lines for every track and write the manifest.
+
+    All tracks share one picture, so a line lasts as long as its slowest voice.
+    """
+    tracks = {track: _build_track(voice, speed) for track, voice in voices.items()}
+    manifest = {
+        key: {
+            "files": {track: str(files[key]) for track, files in tracks.items()},
+            "duration": max(_duration(files[key]) for files in tracks.values()),
+        }
+        for key in narration_lines()
+    }
+    config.VOICE_MANIFEST.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
+def _build_track(voice: str, speed: float) -> dict[str, Path]:
     config.VOICE_DIR.mkdir(parents=True, exist_ok=True)
     files: dict[str, Path] = {}
     missing: list[dict[str, str]] = []
-    for key, caption in LINES.items():
+    for key, caption in narration_lines().items():
         text = spoken(caption)
         digest = hashlib.sha256(f"{voice}|{speed}|{text}".encode()).hexdigest()[:12]
         files[key] = config.VOICE_DIR / f"{key}-{digest}.wav"
@@ -88,9 +104,6 @@ def build_voice(voice: str, speed: float) -> None:
     if missing:
         _ensure_models()
         _synthesize(missing, voice, speed)
-    manifest = {
-        key: {"file": str(path), "duration": _duration(path)} for key, path in files.items()
-    }
-    config.VOICE_MANIFEST.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     total = sum(_duration(path) for path in files.values())
     print(f"Voice ready: {len(files)} lines, {total:.0f} s ({voice})")
+    return files

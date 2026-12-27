@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import shutil
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 from PySide6.QtGui import QImage
@@ -23,7 +25,9 @@ class Recorder:
     _WORKERS = 6
     _MAX_PENDING = 24  # about 800 MB of 4K frames
 
-    def __init__(self) -> None:
+    def __init__(self, part: str = "all") -> None:
+        """*part* names the recording; parts are joined in the finished video."""
+        self.part = part
         self.clock = 0.0
         self._frames: list[tuple[float, int]] = []
         self._previous: QImage | None = None
@@ -33,8 +37,18 @@ class Recorder:
         self.dropped = 0
         self.events: dict[str, list[dict[str, Any]]] = {
             "cursor": [], "click": [], "camera": [], "chapter": [], "voice": [], "cut": [],
-            "card": [],
+            "card": [], "frame": [], "keys": [],
         }
+
+    @property
+    def folder(self) -> Path:
+        return config.CAPTURE_DIR / self.part
+
+    def clear(self) -> None:
+        """Drop an earlier recording of this part."""
+        if self.folder.exists():
+            shutil.rmtree(self.folder)
+        self.folder.mkdir(parents=True)
 
     def log(self, kind: str, **values: Any) -> None:
         self.events[kind].append({"t": round(self.clock, 4), **values})
@@ -52,7 +66,7 @@ class Recorder:
 
     def _save(self, image: QImage, number: int) -> None:
         try:
-            path = config.CAPTURE_DIR / f"{number:05d}.jpg"
+            path = self.folder / f"{number:05d}.jpg"
             if not image.save(str(path), "JPG", 94):  # type: ignore[call-overload]
                 raise OSError(f"Could not save {path}")
         finally:
@@ -62,7 +76,7 @@ class Recorder:
         self._pool.shutdown(wait=True)
         for save in self._saves:
             save.result()
-        config.TIMELINE.write_text(json.dumps({
+        (self.folder / "timeline.json").write_text(json.dumps({
             "duration": self.clock,
             "window": config.WINDOW_SIZE,
             "frames": self._frames,
