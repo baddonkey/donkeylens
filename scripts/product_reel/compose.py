@@ -485,6 +485,17 @@ def _write_contents(timeline: Timeline, output: Path) -> None:
         for start, name in _chapters(timeline)), encoding="utf-8")
 
 
+def _export_mp4(video: Path) -> None:
+    """Copy the video to MP4 for phones and browsers, with the default voice only.
+
+    With two audio tracks, Windows would start the wrong one in an MP4 file.
+    """
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-i", str(video), "-map", "0:v", "-map", "0:a:0",
+        "-c", "copy", "-movflags", "+faststart", str(video.with_suffix(".mp4")),
+    ], check=True)
+
+
 def still(t: float, output: Path) -> None:
     """Render one moment, for checking the look."""
     app = QGuiApplication.instance() or QGuiApplication(["compose"])
@@ -534,3 +545,4 @@ def compose(output: Path) -> None:
         str(output),
     ]
     subprocess.run(command, check=True)
+    _export_mp4(output)

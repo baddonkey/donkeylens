@@ -9,8 +9,9 @@ Usage (from the project root, with the venv active):
     python scripts/create_training_video.py --list                # show the lesson names
 
 The result is build/training-video/donkeylens-training.mkv, with a female
-(default) and a male audio track, and a table of contents beside it as a text
-file. Every run rebuilds the separate
+(default) and a male audio track. Beside it are an MP4 copy for phones and
+browsers, with the female voice only, and a table of contents as a text file.
+Every run rebuilds the separate
 "training-demo" database and its photo library from tests/sample-data.
 
 It shares its tools with the product reel. Edit the spoken text in
@@ -98,8 +99,8 @@ def main() -> None:
     from product_reel.compose import compose
 
     compose(config.OUTPUT)
-    print(f"Created {config.OUTPUT.relative_to(config.ROOT)} "
-          f"({config.OUTPUT.stat().st_size / 1e6:.0f} MB)")
+    for video in (config.OUTPUT, config.OUTPUT.with_suffix(".mp4")):
+        print(f"Created {video.relative_to(config.ROOT)} ({video.stat().st_size / 1e6:.0f} MB)")
     print(f"Explore the demo data: donkeylens --db {config.DB_NAME}  "
           "(passphrase: see DB_PASSPHRASE in scripts/product_reel/config.py)")
 
