@@ -224,3 +224,26 @@ def test_preview_worker_emits_oversized_signal_for_too_large_images(
     big_st = big_src.stat()
     big_name = preview_cache_name_from_stamp(str(big_src), big_st.st_mtime, big_st.st_size)
     assert not (out_dir / big_name).exists(), "oversized image must not be rendered"
+
+
+def test_preview_worker_transparent_png_keeps_transparency(
+    tmp_path: Path, qtbot: QtBot
+) -> None:
+    # Arrange — fully transparent pixels that carry a hidden red colour
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    source = src_dir / "transparent.png"
+    Image.new("RGBA", (64, 64), (255, 0, 0, 0)).save(source)
+    db = tmp_path / "test.db"
+    cache = tmp_path / "cache"
+    folder_id = _seed_db(db, [source])
+    worker = PreviewBuildWorker(db, cache, folder_id, target_long_edge=64)
+
+    # Act
+    _run_preview_worker(worker, qtbot)
+
+    # Assert
+    st = source.stat()
+    name = preview_cache_name_from_stamp(str(source), st.st_mtime, st.st_size)
+    with Image.open(preview_dir(cache) / name) as preview:
+        assert preview.convert("RGBA").getpixel((32, 32))[3] == 0

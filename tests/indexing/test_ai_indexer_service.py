@@ -977,3 +977,27 @@ def test_ai_indexer_service_model_load_imports_open_clip_with_user_bpe_fallback(
         tmp_path / "open_clip"
     )
     assert (tmp_path / "open_clip" / "bpe_simple_vocab_16e6.txt.gz").exists()
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_ai_indexer_service_transparent_image_is_loaded_on_white(
+    tmp_path: Path, cached: bool
+) -> None:
+    # Arrange — invisible pixels that carry a hidden red colour
+    from PIL import Image
+
+    source = tmp_path / "transparent.png"
+    transparent = Image.new("RGBA", (16, 16), (255, 0, 0, 0))
+    transparent.save(source)
+    cache_dir = tmp_path / "thumbs"
+    if cached:
+        target = preview_dir(cache_dir) / preview_cache_name_from_stamp(str(source), 1.0, 2)
+        target.parent.mkdir(parents=True)
+        transparent.save(target, "WEBP", lossless=True, exact=True)
+    service = AiIndexerService(_make_repo(tmp_path), preview_cache_dir=cache_dir)
+
+    # Act
+    image = service._load_rgb_image(str(source), stamp=(1.0, 2))
+
+    # Assert
+    assert (image.mode, image.getpixel((8, 8))) == ("RGB", (255, 255, 255))

@@ -1299,6 +1299,19 @@ msgstr ""
 msgid "Preview saved"
 msgstr "Prévisualisation enregistrée"
 
+#: src/donkeylens/ui/view_models/app_controller.py
+msgid "Recreating preview…"
+msgstr "Recréation de la prévisualisation…"
+
+#: src/donkeylens/ui/view_models/app_controller.py
+msgid "Preview recreated"
+msgstr "Prévisualisation recréée"
+
+#: src/donkeylens/ui/view_models/app_controller.py
+#, python-brace-format
+msgid "Could not recreate the preview of {filename}: {error}"
+msgstr "Impossible de recréer la prévisualisation de {filename} : {error}"
+
 #: src/donkeylens/ui/view_models/app_controller.py:4578
 #: src/donkeylens/ui/view_models/app_controller.py:4587
 msgid "File not accessible"

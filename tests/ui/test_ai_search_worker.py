@@ -18,6 +18,7 @@ from donkeylens.data.indexed_folder_repository import IndexedFolderRepository
 from donkeylens.indexing.ai_indexer_service import AiIndexerService
 from donkeylens.models.image_search_query import ImageSearchFile, ImageSearchPixels
 from donkeylens.ui.workers.ai_search_worker import AiSearchWorker
+from donkeylens.ui.workers.image_reference_search import ImageReferenceSearch
 from donkeylens.utils.preview_cache import preview_cache_name_from_stamp, preview_dir
 from donkeylens.utils.thumb_cache import thumb_cache_name_from_stamp
 from tests.conftest import make_jpeg
@@ -472,6 +473,17 @@ def test_image_search_partial_matches_finds_full_views_matching_reference_crops(
     # Assert
     assert failed == []
     assert hits == expected
+
+
+def test_image_search_transparent_pixels_are_decoded_on_white() -> None:
+    # Arrange — an invisible pixel that carries a hidden red colour
+    query = ImageSearchPixels((1, 1), b"\xff\x00\x00\x00")
+
+    # Act
+    image, _stamp = ImageReferenceSearch._decode_reference(query)
+
+    # Assert
+    assert (image.mode, image.getpixel((0, 0))) == ("RGB", (255, 255, 255))
 
 
 def test_image_search_raw_reference_without_cache_renders_original(

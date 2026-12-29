@@ -305,7 +305,7 @@ Switch to **Expert** to expose the individual operations on each row:
 | **Scan** | Incrementally re-index this folder (only files whose modification time changed). |
 | **Full Scan** | Force re-extract EXIF for every file in this folder. |
 | **Refresh Tags** | Force re-read sidecar files for this folder's indexed images without re-extracting EXIF or rebuilding previews. Newly added and changed sidecars update cached custom tags and descriptions, including search text; deleted sidecars remove both from the cache. Malformed sidecars are left untouched and reported as errors. The operation appears in the persistent activity panel and can be canceled there. |
-| **Build Previews** | Render preview-cache JPEGs for every image in this folder. While the build is running on this folder the same button reads **Cancel Previews**. Disabled while another folder's preview build is in progress. |
+| **Build Previews** | Render cached previews for every image in this folder. Images with a transparent background keep their transparency. While the build is running on this folder the same button reads **Cancel Previews**. Disabled while another folder's preview build is in progress. |
 | **AI-Scan** | Build missing CLIP vector embeddings for this folder only (incremental semantic-index build). While running, the same button reads **Cancel AI-Scan**. Visible only when AI features are enabled in Settings. |
 | **AI Full Scan** | Rebuild every CLIP vector embedding for this folder from scratch. While running, the same button reads **Cancel AI Full Scan**. Visible only when AI features are enabled. |
 | **Clear Previews** | Delete all cached previews for this folder. Hidden (kept invisible for layout alignment) when nothing is cached. A confirmation dialog asks *"Delete N cached preview(s) for \"<folder>\"? Thumbnails are unaffected."* |
@@ -1017,7 +1017,7 @@ in once it has been decoded.
 
 #### Show Preview / Show Original
 
-When the selected image has a cached preview JPEG, a small pill toggle appears
+When the selected image has a cached preview, a small pill toggle appears
 at the right edge of the **PREVIEW** header bar. The label tells you what
 clicking it will do:
 
@@ -1066,7 +1066,8 @@ its extension. The available save formats are:
 
 The saved image is the currently displayed preview. If the **Show Original**
 toggle is active, the high-resolution source is used; otherwise the cached
-preview JPEG is saved.
+preview is saved. Transparent areas stay transparent in a PNG and become white in
+a JPEG, because JPEG does not support transparency.
 
 A brief toast notification **"Preview saved"** confirms the export.
 
@@ -1097,8 +1098,11 @@ rebuild actions, useful when a cached thumbnail or preview ever looks wrong
   unthumbnailable) and re-queues thumbnail generation. The thumbnail in the
   left-hand result grid refreshes automatically as soon as the new file is
   written — you do not need to switch images or restart the app.
-- **Recreate Preview** — deletes the cached preview JPEG for the selected
-  image. The preview pane re-renders the image immediately on next display.
+- **Recreate Preview** — renders the selected image again in the background and
+  replaces its cached preview. The preview pane then shows the new preview, and
+  **Show Original** stays available. If the original cannot be read, for example
+  because its drive is disconnected, the existing preview is kept and the status
+  bar shows an error.
 
 Both actions only affect the selected image; other cached thumbnails and
 previews are left untouched.

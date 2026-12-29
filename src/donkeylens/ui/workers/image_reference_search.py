@@ -28,7 +28,7 @@ from ...models.image_search_query import (
     ImageSearchQuery,
 )
 from ...utils.preview_cache import CachedPreviewReader
-from ...utils.preview_render import render_preview
+from ...utils.preview_render import flatten_to_rgb, render_preview
 
 _log = logging.getLogger(__name__)
 
@@ -133,7 +133,9 @@ class ImageReferenceSearch:
                     raise ImageSearchInputError("not a regular file")
                 if needs_rendered_decode(query.path):
                     # Pillow cannot read RAW/video; render like the preview cache does.
-                    image = render_preview(str(query.path), RENDERED_SOURCE_EDGE).convert("RGB")
+                    image = flatten_to_rgb(
+                        render_preview(str(query.path), RENDERED_SOURCE_EDGE)
+                    )
                 else:
                     with Image.open(query.path) as original:
                         # MPO is a still JPEG with extra embedded frames (e.g. iPhone
@@ -145,7 +147,7 @@ class ImageReferenceSearch:
                 if (after.st_mtime_ns, after.st_size) != (before.st_mtime_ns, before.st_size):
                     raise ImageSearchInputError("file changed while reading")
                 return image, (after.st_size, after.st_mtime)
-            return Image.frombytes("RGBA", query.size, query.rgba).convert("RGB"), None
+            return flatten_to_rgb(Image.frombytes("RGBA", query.size, query.rgba)), None
         except ImageSearchInputError:
             raise
         except FileNotFoundError as exc:
@@ -175,7 +177,9 @@ class ImageReferenceSearch:
         path, size, mtime = source_row
         reader = CachedPreviewReader(thumb_cache_dir(self._db_path), self._key)
         image = reader.load_thumb(path, mtime, size) if thumbnail_suffices else None
-        return image if image is not None else reader.load(path, mtime, size)
+        if image is None:
+            image = reader.load(path, mtime, size)
+        return flatten_to_rgb(image) if image is not None else None
 
     def _encode_reference(
         self,

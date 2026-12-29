@@ -13,7 +13,7 @@ import time
 import urllib.parse
 from datetime import timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, List, Sequence, Tuple
+from typing import TYPE_CHECKING, List, Sequence, Tuple, cast
 
 if TYPE_CHECKING:
     from PIL import Image as PilImage
@@ -74,6 +74,7 @@ from ...utils.preview_cache import (
     count_cached_previews,
     list_existing_previews,
     preview_cache_name_from_stamp,
+    preview_cache_path,
     preview_dir,
 )
 from ...utils.json_export import JsonExportFormat
@@ -98,11 +99,12 @@ from ..workers.index_worker import IndexWorker
 from ..workers.maintenance_worker import MaintenanceWorker
 from ..workers.password_change_worker import PasswordChangeWorker
 from ..workers.preview_build_worker import PreviewBuildWorker
+from ..workers.preview_recreate_worker import PreviewRecreateWorker
 from ..workers.recycle_bin_worker import RecycleBinBatchResult
 from ..workers.search_worker import SearchPageWorker, SearchWorker
 from ..workers.thumb_worker import ThumbWorker
 from ..workers.year_counts_worker import YearCountsWorker
-from ...utils.preview_render import MAX_PREVIEW_PX, render_preview
+from ...utils.preview_render import MAX_PREVIEW_PX, flatten_to_rgb, render_preview
 from .mcp_controller import McpController
 from .recycle_bin_controller import RecycleBinController
 from .duplicate_controller import DuplicateController
@@ -349,6 +351,7 @@ class AppController(QObject):
         self._thumb_worker: ThumbWorker | None = None
         self._thumb_cancel_for_index_pending = False
         self._preview_worker: PreviewBuildWorker | None = None
+        self._preview_recreate_worker: PreviewRecreateWorker | None = None
         self._is_building_previews: bool = False
         self._preview_build_folder_id: int = 0
         self._preview_current: int = 0
@@ -2260,6 +2263,7 @@ class AppController(QObject):
         if old_password != self._key:
             self.passwordChangeFinished.emit(False, _("Current password is incorrect."))
             return
+        self._discard_preview_recreate()
         try:
             validate_new_database_password(new_password)
         except ValueError as exc:
@@ -3823,6 +3827,7 @@ class AppController(QObject):
         # responsive and a progress overlay can be shown.  The matching UI /
         # model updates happen in _finish_remove_folder once the worker is done.
         self._pending_remove_folder = folder
+        self._discard_preview_recreate()
         self._start_maintenance_op(
             "remove_folder",
             _("Removing folder\u2026"),
@@ -4451,6 +4456,7 @@ class AppController(QObject):
             self._thumb_worker.cancel()
         if self._preview_worker and self._preview_worker.isRunning():
             self._preview_worker.cancel()
+        self._discard_preview_recreate()
         self._scan_queue.clear()
         self._cancel_folder_workflow()
 
@@ -5439,6 +5445,7 @@ class AppController(QObject):
                 _("Cancel the running preview build first"),
             )
             return False
+        self._discard_preview_recreate()
         cache_dir = self._search_model.cache_dir
         encrypted = bool(self._key)
         try:
@@ -5533,35 +5540,91 @@ class AppController(QObject):
 
     @Slot()
     def recreatePreview(self) -> None:
-        """Delete the cached preview for the selected image and re-render it."""
+        """Render the selected image again and replace its cached preview.
+
+        The old preview stays in place until the new one has been written, so
+        a failure (e.g. a disconnected drive) never loses it.
+        """
         path = self._pending_preview_path
         stamp = self._pending_preview_stamp
-        if not path:
+        if not path or self._repo is None:
+            return
+        if (
+            self._is_busy or self._is_building_previews
+            or self._preview_recreate_worker is not None
+        ):
+            self._set_status(_("Another operation is already running."), error=True)
+            return
+        if not os.path.exists(path):
+            self._warn_unavailable(path)
             return
         cache_dir = self._search_model.cache_dir
         if stamp is not None:
-            cache_name = preview_cache_name_from_stamp(path, stamp[0], stamp[1])
+            cache_path = preview_dir(cache_dir) / preview_cache_name_from_stamp(
+                path, stamp[0], stamp[1]
+            )
         else:
-            from ...utils.preview_cache import preview_cache_path as _pcp
-            cache_name = _pcp(path, cache_dir).name
-        encrypted = bool(self._key)
-        cached_file = preview_dir(cache_dir) / cache_name  # always ends in .jpg
-        # Worker saves as <sha1>.jpg (plain) or <sha1>.jpg.enc (encrypted).
-        # Use with_suffix on the full compound extension to get the right filename.
-        enc_file = cached_file.with_name(cache_name + ".enc")  # <sha1>.jpg.enc
-        for f in (enc_file if encrypted else cached_file, cached_file):
-            try:
-                f.unlink(missing_ok=True)
-            except OSError:
-                pass
-        # Bust the URL cache so QML Image reloads from the provider.
+            cache_path = preview_cache_path(path, cache_dir)
+        worker = PreviewRecreateWorker(
+            path,
+            cache_path,
+            cache_dir,
+            cast(int, self._settings.previewMaxSize) if self._settings else 2048,
+            pixel_count=self._pending_preview_pixel_count,
+            key=self._key,
+        )
+        worker.completed.connect(self._on_preview_recreated)
+        worker.failed.connect(self._on_preview_recreate_failed)
+        worker.canceled.connect(self._on_preview_recreate_canceled)
+        self._preview_recreate_worker = worker
+        self._set_status(_("Recreating preview\u2026"))
+        worker.start()
+
+    def _discard_preview_recreate(self) -> None:
+        """Keep a running single-preview rebuild from writing to the cache."""
+        if self._preview_recreate_worker is not None:
+            self._preview_recreate_worker.cancel()
+
+    def _join_preview_recreate_worker(self) -> None:
+        worker = self._preview_recreate_worker
+        if worker is not None:
+            worker.wait()
+            self._preview_recreate_worker = None
+
+    def _on_preview_recreated(self, path: str) -> None:
+        self._join_preview_recreate_worker()
+        if self._app_closing:
+            return
+        self._set_status(_("Preview recreated"))
+        for folder in self._folder_repo.get_all() if self._folder_repo else ():
+            if Path(path).is_relative_to(folder.path):
+                self._refresh_preview_count(folder.id)
+        # The file name is unchanged, so force QML to fetch the new content.
         self._preview_bust += 1
-        # Update hasPreview flag then force the provider to re-render.
-        has_preview = self._compute_has_preview(path, stamp)
+        if path != self._pending_preview_path:
+            return
+        has_preview = self._compute_has_preview(path, self._pending_preview_stamp)
         if has_preview != self._selected_has_preview:
             self._selected_has_preview = has_preview
             self.selectedHasPreviewChanged.emit()
+        if self._use_raw_preview and has_preview:
+            self._use_raw_preview = False
+            self.useRawPreviewChanged.emit()
         self._refresh_selected_image_source()
+
+    def _on_preview_recreate_failed(self, path: str, error: str) -> None:
+        self._join_preview_recreate_worker()
+        if self._app_closing:
+            return
+        self._set_status(
+            _("Could not recreate the preview of {filename}: {error}").format(
+                filename=Path(path).name, error=error
+            ),
+            error=True,
+        )
+
+    def _on_preview_recreate_canceled(self, _path: str) -> None:
+        self._join_preview_recreate_worker()
 
     @Slot()
     def copyPreviewToClipboard(self) -> None:
@@ -5623,7 +5686,7 @@ class AppController(QObject):
             if dest.suffix.lower() == ".png":
                 pil_img.save(str(dest), format="PNG")
             else:
-                pil_img.convert("RGB").save(str(dest), format="JPEG", quality=95)
+                flatten_to_rgb(pil_img).save(str(dest), format="JPEG", quality=95)
             self.clipboardCopyDone.emit(_("Preview saved"))
         except Exception:  # noqa: BLE001
             _log.exception("doSavePreview failed for %r → %r", path, dest)
@@ -5700,6 +5763,7 @@ class AppController(QObject):
             self._set_status(_("Another operation is already running."), error=True)
             return
         self._cancel_tagging_workers(wait=True)
+        self._discard_preview_recreate()
         # The heavy work — clearing the on-disk cache, deleting every index
         # row and vacuuming the database — runs on a MaintenanceWorker so the
         # GUI stays responsive and a progress overlay can be shown.  The
@@ -6969,6 +7033,7 @@ class AppController(QObject):
         workers = (
             self._thumb_worker,
             self._preview_worker,
+            self._preview_recreate_worker,
             self._index_worker,
             self._password_change_worker,
             self._maint_worker,
@@ -6998,6 +7063,7 @@ class AppController(QObject):
             worker.wait()
         self._thumb_worker = None
         self._preview_worker = None
+        self._preview_recreate_worker = None
         self._thumb_cancel_for_index_pending = False
         self._index_worker = None
         self._password_change_worker = None

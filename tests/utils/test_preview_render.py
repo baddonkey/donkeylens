@@ -14,6 +14,7 @@ from donkeylens.utils.preview_render import (
     MAX_PREVIEW_PX,
     MAX_PREVIEW_SOURCE_PX,
     configure_vips_allowed_extensions,
+    flatten_to_rgb,
     render_preview,
 )
 
@@ -384,3 +385,90 @@ def test_render_preview_small_image_decodes_with_pillow_and_closes_file(
     # Assert
     assert result.size == (100, 50)
     assert result.getpixel((0, 0)) == (255, 0, 0)
+
+
+@pytest.mark.parametrize(
+    ("mode", "color", "expected"),
+    [
+        ("RGBA", (255, 0, 0, 0), (255, 255, 255)),
+        ("RGBA", (255, 0, 0, 255), (255, 0, 0)),
+        ("LA", (0, 0), (255, 255, 255)),
+        ("RGB", (1, 2, 3), (1, 2, 3)),
+    ],
+)
+def test_flatten_to_rgb_composites_transparency_onto_white(
+    mode: str, color: tuple[int, ...], expected: tuple[int, int, int]
+) -> None:
+    # Act
+    result = flatten_to_rgb(Image.new(mode, (2, 2), color))
+
+    # Assert
+    assert result.mode == "RGB"
+    assert result.getpixel((0, 0)) == expected
+
+
+def test_flatten_to_rgb_palette_transparency_becomes_white() -> None:
+    # Arrange
+    image = Image.new("P", (2, 2), 0)
+    image.putpalette([255, 0, 0, 0, 0, 255])
+    image.info["transparency"] = 0
+
+    # Act
+    result = flatten_to_rgb(image)
+
+    # Assert
+    assert result.getpixel((0, 0)) == (255, 255, 255)
+
+
+@pytest.mark.parametrize(
+    ("bands", "sample_format", "interpretation", "maximum"),
+    [
+        (4, "uchar", "srgb", 255),
+        (4, "ushort", "rgb16", 65535),
+        (2, "uchar", "b-w", 255),
+        (2, "ushort", "grey16", 65535),
+    ],
+)
+def test_load_vips_transparent_image_keeps_colour_and_alpha(
+    tmp_path: Path, bands: int, sample_format: str, interpretation: str, maximum: int
+) -> None:
+    # Arrange
+    import donkeylens.utils.preview_render as preview_render
+
+    if not preview_render._ensure_pyvips():
+        pytest.skip("libvips is not available")
+    vips = preview_render._pyvips_mod
+    color = [maximum] + [0] * (bands - 2) + [maximum // 2]
+    source = tmp_path / "large.png"
+    (
+        vips.Image.black(400, 400, bands=bands)
+        .linear([1] * bands, color)
+        .cast(sample_format)
+        .copy(interpretation=interpretation)
+        .pngsave(str(source))
+    )
+
+    # Act
+    result = preview_render._load_vips(str(source), (100, 100))
+
+    # Assert
+    expected = (255, 0, 0, 127) if bands == 4 else (255, 255, 255, 127)
+    assert result.size == (100, 100)
+    assert result.convert("RGBA").getpixel((50, 50)) == pytest.approx(expected, abs=1)
+
+
+def test_load_vips_opaque_image_returns_rgb(tmp_path: Path) -> None:
+    # Arrange
+    import donkeylens.utils.preview_render as preview_render
+
+    if not preview_render._ensure_pyvips():
+        pytest.skip("libvips is not available")
+    source = tmp_path / "large.png"
+    Image.new("RGB", (400, 400), (10, 200, 30)).save(source)
+
+    # Act
+    result = preview_render._load_vips(str(source), (100, 100))
+
+    # Assert
+    assert result.mode == "RGB"
+    assert result.getpixel((50, 50)) == (10, 200, 30)

@@ -13,11 +13,13 @@ from donkeylens.utils.preview_cache import (
     CachedPreviewReader,
     clear_cached_previews_for,
     count_cached_previews,
+    encode_preview,
     expected_preview_filenames,
     list_existing_previews,
     preview_cache_name_from_stamp,
     preview_cache_path,
     preview_dir,
+    write_preview,
 )
 
 
@@ -158,3 +160,75 @@ def test_cached_thumbnail_reader_decodes_matching_stamp_and_rejects_unusable_cac
     assert image is not None and image.size == (144, 108)
     assert other_stamp is None and wrong_key is None and corrupt is None
     image.close()
+
+
+def test_encode_preview_transparent_image_keeps_alpha() -> None:
+    # Arrange
+    source = Image.new("RGBA", (16, 16), (200, 100, 50, 0))
+    source.paste((200, 100, 50, 255), (8, 0, 16, 16))
+
+    # Act
+    with Image.open(io.BytesIO(encode_preview(source))) as result:
+        alpha = result.convert("RGBA").getchannel("A")
+
+    # Assert
+    assert (alpha.getpixel((0, 8)), alpha.getpixel((15, 8))) == (0, 255)
+
+
+@pytest.mark.parametrize("mode", ["RGB", "RGBA", "L", "P"])
+def test_encode_preview_opaque_image_is_jpeg(mode: str) -> None:
+    # Arrange
+    source = Image.new("RGB", (16, 16), "red").convert(mode)
+
+    # Act
+    with Image.open(io.BytesIO(encode_preview(source))) as result:
+        image_format = result.format
+
+    # Assert
+    assert image_format == "JPEG"
+
+
+@pytest.mark.parametrize("key", ["", "secret"])
+def test_write_preview_transparent_image_roundtrips_through_reader(
+    tmp_path: Path, key: str
+) -> None:
+    # Arrange
+    name = preview_cache_name_from_stamp("/x/y.png", 100.0, 1024)
+    target = preview_dir(tmp_path) / name
+    marker = target.with_name(name + (".enc.skip" if key else ".skip"))
+    marker.parent.mkdir(parents=True)
+    marker.write_text("timeout", encoding="utf-8")
+
+    # Act
+    write_preview(
+        encode_preview(Image.new("RGBA", (40, 30), (255, 0, 0, 0))),
+        target,
+        ThumbCrypto(key, tmp_path),
+    )
+    image = CachedPreviewReader(tmp_path, key).load("/x/y.png", 100.0, 1024)
+
+    # Assert
+    assert image is not None and image.size == (40, 30)
+    assert image.convert("RGBA").getchannel("A").getextrema() == (0, 0)
+    assert len(list(preview_dir(tmp_path).iterdir())) == 1  # no marker or temp file
+
+
+def test_write_preview_failed_replace_keeps_existing_preview(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Arrange
+    target = tmp_path / "preview.jpg"
+    target.write_bytes(b"old")
+
+    def fail(_source: object, _target: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("donkeylens.utils.preview_cache.os.replace", fail)
+
+    # Act
+    with pytest.raises(OSError, match="disk full"):
+        write_preview(b"new", target, ThumbCrypto("", tmp_path))
+
+    # Assert
+    assert target.read_bytes() == b"old"
+    assert not list(tmp_path.glob("*.tmp"))

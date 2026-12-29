@@ -14,6 +14,7 @@ from ...mcp.mcp_server_factory import McpServerFactory
 from ...mcp.mcp_server_runtime import McpServerRuntime
 from ...mcp.mcp_session_service import McpSessionError, McpSessionService
 from ...mcp.selected_image_snapshot import SelectedImageSnapshot
+from ...utils.preview_render import flatten_to_rgb
 from .main_thread_dispatcher import MainThreadDispatcher
 
 if TYPE_CHECKING:
@@ -258,7 +259,7 @@ class McpController(QObject):
         if image is None:
             return None
         buf = io.BytesIO()
-        rgb = image.convert("RGB")
+        rgb = flatten_to_rgb(image)
         rgb.save(buf, format="JPEG", quality=90)
         return buf.getvalue()
 
@@ -267,7 +268,7 @@ class McpController(QObject):
         if image is None:
             return None
         buf = io.BytesIO()
-        image.convert("RGB").save(buf, format="JPEG", quality=90)
+        flatten_to_rgb(image).save(buf, format="JPEG", quality=90)
         return buf.getvalue()
 
     def _add_custom_tags_main(self, tags: list[str]) -> tuple[str, ...]:

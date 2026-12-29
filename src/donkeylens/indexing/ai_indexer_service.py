@@ -579,9 +579,9 @@ class AiIndexerService:
         if preview is not None:
             return preview
         if needs_rendered_decode(path):
-            from ..utils.preview_render import render_preview  # noqa: PLC0415
+            from ..utils.preview_render import flatten_to_rgb, render_preview  # noqa: PLC0415
 
-            return render_preview(path, RENDERED_SOURCE_EDGE).convert("RGB")
+            return flatten_to_rgb(render_preview(path, RENDERED_SOURCE_EDGE))
         with Image.open(path) as img:
             return self.oriented_rgb(img)
 
@@ -589,7 +589,9 @@ class AiIndexerService:
     def oriented_rgb(image: "Image.Image") -> "Image.Image":
         from PIL import ImageOps  # noqa: PLC0415
 
-        return ImageOps.exif_transpose(image).convert("RGB")
+        from ..utils.preview_render import flatten_to_rgb  # noqa: PLC0415
+
+        return flatten_to_rgb(ImageOps.exif_transpose(image))
 
     def _load_cached_preview(
         self,
@@ -598,6 +600,8 @@ class AiIndexerService:
         stamp: tuple[float, int] | None = None,
     ) -> "Image.Image | None":
         from PIL import Image  # noqa: PLC0415
+
+        from ..utils.preview_render import flatten_to_rgb  # noqa: PLC0415
 
         if self._preview_cache_dir is None:
             return None
@@ -610,11 +614,11 @@ class AiIndexerService:
                     crypto = ThumbCrypto(self._preview_cache_key, self._preview_cache_dir)
                     data = crypto.decrypt(enc_path.read_bytes())
                     with Image.open(BytesIO(data)) as img:
-                        return img.convert("RGB")
+                        return flatten_to_rgb(img)
 
             if cache_path.exists():
                 with Image.open(cache_path) as img:
-                    return img.convert("RGB")
+                    return flatten_to_rgb(img)
         except Exception as exc:  # noqa: BLE001
             _log.warning("AI-Scan: could not read cached preview for %s: %s", path, exc)
 

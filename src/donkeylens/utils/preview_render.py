@@ -164,6 +164,20 @@ MAX_PREVIEW_SOURCE_PX = 100_000_000
 VIPS_ROUTE_SOURCE_PX = 24_000_000
 
 
+def flatten_to_rgb(img: Image.Image) -> Image.Image:
+    """Return a new RGB copy of *img*, compositing any transparency onto white.
+
+    ``convert("RGB")`` alone only discards the alpha channel, which exposes the
+    arbitrary colours stored under transparent pixels.
+    """
+    if not img.has_transparency_data:
+        return img.convert("RGB")
+    rgba = img.convert("RGBA")
+    flattened = Image.new("RGB", rgba.size, "white")
+    flattened.paste(rgba, mask=rgba.getchannel("A"))
+    return flattened
+
+
 def _should_route_to_vips(path: str, pixel_count: int) -> bool:
     return (
         pixel_count > VIPS_ROUTE_SOURCE_PX
@@ -325,26 +339,33 @@ def _load_vips(path: str, target: tuple[int, int]) -> Image.Image:
 
     libvips streams the source, decoding only the tiles needed to produce the
     output size, so peak RAM scales with the *output* rather than the source.
-    EXIF rotation is applied automatically.
+    EXIF rotation is applied automatically.  Transparency is preserved.
     """
     if not _vips_extension_allowed(path):
         raise RuntimeError(
             f"libvips loading is not allowed for extension {Path(path).suffix!r}"
         )
     vips = _pyvips_mod.Image.thumbnail(path, target[0], height=target[1], size="down")
-    if vips.hasalpha():
-        vips = vips.flatten(background=[255, 255, 255])
     if vips.interpretation != "srgb":
         try:
             vips = vips.colourspace("srgb")
         except Exception:  # noqa: BLE001 — some ICC profiles are not convertible
             pass
+    has_alpha = vips.hasalpha()
+    if has_alpha and (vips.format != "uchar" or vips.bands not in (2, 4)):
+        # Extra channels, or an alpha range that is no longer known to be 0-255:
+        # Pillow has no matching mode, so composite onto white instead.
+        vips = vips.flatten(background=[255, 255, 255])
+        has_alpha = False
     # HDR and wide-gamut sources may produce float/16-bit output even after
     # colourspace("srgb").  Cast to uint8 so Image.frombytes() gets the right
     # byte width per pixel (float32 would be misinterpreted as uint8 otherwise).
     if vips.format != "uchar":
         vips = vips.cast("uchar")
-    mode = "RGB" if vips.bands == 3 else "L"
+    if has_alpha:
+        mode = "RGBA" if vips.bands == 4 else "LA"
+    else:
+        mode = "RGB" if vips.bands == 3 else "L"
     result = Image.frombytes(mode, (vips.width, vips.height), vips.write_to_memory())
     del vips  # release libvips image memory promptly
     return result
