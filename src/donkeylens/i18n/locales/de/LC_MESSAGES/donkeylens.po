@@ -1296,6 +1296,19 @@ msgstr ""
 msgid "Preview saved"
 msgstr "Vorschau gespeichert"
 
+#: src/donkeylens/ui/view_models/app_controller.py
+msgid "Recreating preview…"
+msgstr "Vorschau wird neu erstellt…"
+
+#: src/donkeylens/ui/view_models/app_controller.py
+msgid "Preview recreated"
+msgstr "Vorschau neu erstellt"
+
+#: src/donkeylens/ui/view_models/app_controller.py
+#, python-brace-format
+msgid "Could not recreate the preview of {filename}: {error}"
+msgstr "Vorschau von {filename} konnte nicht neu erstellt werden: {error}"
+
 #: src/donkeylens/ui/view_models/app_controller.py:4578
 #: src/donkeylens/ui/view_models/app_controller.py:4587
 msgid "File not accessible"

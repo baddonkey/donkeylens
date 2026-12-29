@@ -323,6 +323,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Save Preview As": "Vorschau speichern unter",
         "Save Original As": "Original speichern unter",
         "Preview saved": "Vorschau gespeichert",
+        "Recreating preview\u2026": "Vorschau wird neu erstellt\u2026",
+        "Preview recreated": "Vorschau neu erstellt",
+        "Could not recreate the preview of {filename}: {error}": "Vorschau von {filename} konnte nicht neu erstellt werden: {error}",
         "Original saved": "Original gespeichert",
         "indexed, scanning\u2026": "indiziert, Suche\u2026",
         # \u2500\u2500 Timeline filter \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -691,6 +694,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Save Preview As": "Enregistrer la pr\u00e9visualisation sous",
         "Save Original As": "Enregistrer l\u2019original sous",
         "Preview saved": "Pr\u00e9visualisation enregistr\u00e9e",
+        "Recreating preview\u2026": "Recr\u00e9ation de la pr\u00e9visualisation\u2026",
+        "Preview recreated": "Pr\u00e9visualisation recr\u00e9\u00e9e",
+        "Could not recreate the preview of {filename}: {error}": "Impossible de recr\u00e9er la pr\u00e9visualisation de {filename} : {error}",
         "Original saved": "Original enregistr\u00e9",
         "indexed, scanning\u2026": "index\u00e9, analyse\u2026",
         # \u2500\u2500 Timeline filter \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -1064,6 +1070,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Save Preview As": "Salva anteprima come",
         "Save Original As": "Salva originale come",
         "Preview saved": "Anteprima salvata",
+        "Recreating preview\u2026": "Ricreazione dell'anteprima\u2026",
+        "Preview recreated": "Anteprima ricreata",
+        "Could not recreate the preview of {filename}: {error}": "Impossibile ricreare l'anteprima di {filename}: {error}",
         "Original saved": "Originale salvato",
         "indexed, scanning\u2026": "indicizzato, scansione\u2026",
         # \u2500\u2500 Timeline filter \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
@@ -1434,6 +1443,9 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "Save Preview As": "Memorisar prevista sco",
         "Save Original As": "Memorisar original sco",
         "Preview saved": "Prevista memorisada",
+        "Recreating preview\u2026": "La prevista vegn creada da nov\u2026",
+        "Preview recreated": "Prevista creada da nov",
+        "Could not recreate the preview of {filename}: {error}": "Betg pussaivel da crear da nov la prevista da {filename}: {error}",
         "Original saved": "Original memorisà",
         "indexed, scanning\u2026": "index\u00e0, tscherta\u2026",
         # \u2500\u2500 Timeline filter \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500

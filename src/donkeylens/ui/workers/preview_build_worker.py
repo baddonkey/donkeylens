@@ -1,7 +1,7 @@
-"""Background worker that renders preview JPEGs for one indexed folder.
+"""Background worker that renders cached previews for one indexed folder.
 
 Counterpart to :class:`ThumbWorker`: scans the cache directory once,
-renders only the missing previews, and writes them as JPEGs (encrypted
+renders only the missing previews, and writes them to the cache (encrypted
 with :class:`ThumbCrypto` when a DB key is set).
 
 Independent of the thumbnail worker — they may run concurrently.
@@ -9,7 +9,6 @@ Independent of the thumbnail worker — they may run concurrently.
 
 from __future__ import annotations
 
-import io
 import logging
 import os
 import sys
@@ -20,14 +19,18 @@ from pathlib import Path
 from PySide6.QtCore import QThread, Signal
 
 from ...data.image_index_repository import ImageIndexRepository
-from ...utils.preview_cache import preview_cache_name_from_stamp, preview_dir
+from ...utils.preview_cache import (
+    encode_preview,
+    preview_cache_name_from_stamp,
+    preview_dir,
+    write_preview,
+)
 from ...utils.preview_render import render_preview
 from ...utils.thumb_crypto import ThumbCrypto
 from ._macos_activity import AppNapAssertion
 
 _log = logging.getLogger(__name__)
 
-_JPEG_QUALITY = 85
 # Preview cache building is memory-heavy. Keep it single-threaded so one bad
 # source image cannot fan out into an OOM across many simultaneous decodes.
 _MAX_PREVIEW_WORKERS = 1
@@ -70,7 +73,7 @@ def _lower_thread_priority() -> None:
 
 
 class PreviewBuildWorker(QThread):
-    """Render preview JPEGs for every image associated with one folder."""
+    """Render cached previews for every image associated with one folder."""
 
     finished = Signal(int, int)          # built, total_in_folder
     failed = Signal(str)                 # error message
@@ -155,17 +158,9 @@ class PreviewBuildWorker(QThread):
                         path, self._target,
                         known_pixel_count=pixel_counts.get(path),
                     )
-                    buf = io.BytesIO()
-                    # Drop alpha for JPEG; flatten transparent pixels onto white.
-                    if img.mode in ("RGBA", "LA", "P"):
-                        img = img.convert("RGB")
-                    img.save(buf, "JPEG", quality=_JPEG_QUALITY, optimize=True)
-                    name = expected_name(path)
-                    out_path = out_dir / name
-                    if crypto.is_active:
-                        out_path.write_bytes(crypto.encrypt(buf.getvalue()))
-                    else:
-                        out_path.write_bytes(buf.getvalue())
+                    mtime, size = stamps[path]
+                    cache_name = preview_cache_name_from_stamp(path, mtime, size)
+                    write_preview(encode_preview(img), out_dir / cache_name, crypto)
                     return True, False
                 except RuntimeError as exc:
                     msg = str(exc)

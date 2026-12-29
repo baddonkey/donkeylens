@@ -1,9 +1,13 @@
 """On-disk cache for full-resolution-ish image previews.
 
 Sibling of :mod:`thumb_cache` — same content-hash scheme, but the rendered
-artefact is a JPEG sized for the on-screen preview pane (configurable in
-settings) rather than a fixed 144×144 thumbnail.  Lives in a separate
-``previews/`` subdirectory so the two caches can be cleared independently.
+artefact is sized for the on-screen preview pane (configurable in settings)
+rather than a fixed 144×144 thumbnail.  Lives in a separate ``previews/``
+subdirectory so the two caches can be cleared independently.
+
+Opaque previews are JPEGs; previews with transparent pixels are WebP images.
+Both use the ``.jpg`` / ``.jpg.enc`` file name so one source image always maps
+to exactly one cache entry — readers must detect the format from the content.
 """
 
 from __future__ import annotations
@@ -12,10 +16,13 @@ import hashlib
 import io
 import logging
 import os
+import time
+import uuid
 from pathlib import Path
 
 from PIL import Image
 
+from .preview_render import flatten_to_rgb
 from .thumb_cache import thumb_cache_name_from_stamp
 from .thumb_crypto import ThumbCrypto
 
@@ -23,6 +30,11 @@ _log = logging.getLogger(__name__)
 
 # Directory name (relative to the per-DB cache dir) where rendered previews live.
 PREVIEW_SUBDIR = "previews"
+
+_QUALITY = 85
+# Windows refuses to replace a file while a reader still has it open.
+_REPLACE_ATTEMPTS = 10
+_REPLACE_DELAY_S = 0.05
 
 
 def preview_dir(cache_dir: Path) -> Path:
@@ -50,6 +62,48 @@ def preview_cache_path(path: str, cache_dir: Path) -> Path:
         key = path
     digest = hashlib.sha1(key.encode("utf-8", errors="ignore")).hexdigest()
     return preview_dir(cache_dir) / f"{digest}.jpg"
+
+
+def encode_preview(img: Image.Image) -> bytes:
+    """Encode a rendered preview, keeping transparency when there is any."""
+    buf = io.BytesIO()
+    if img.has_transparency_data:
+        rgba = img.convert("RGBA")
+        if any(rgba.getchannel("A").histogram()[:255]):
+            rgba.save(buf, "WEBP", quality=_QUALITY)
+            return buf.getvalue()
+    if img.mode not in ("RGB", "L"):
+        img = flatten_to_rgb(img)
+    img.save(buf, "JPEG", quality=_QUALITY, optimize=True)
+    return buf.getvalue()
+
+
+def write_preview(data: bytes, cache_path: Path, crypto: ThumbCrypto) -> None:
+    """Atomically store encoded preview *data* for *cache_path*.
+
+    *cache_path* is the plain ``.jpg`` cache path; the ``.enc`` suffix is added
+    when *crypto* is active.  An existing preview survives a failed write.
+    """
+    target = cache_path
+    if crypto.is_active:
+        target = cache_path.with_name(cache_path.name + ".enc")
+        data = crypto.encrypt(data)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_bytes(data)
+        for attempt in range(1, _REPLACE_ATTEMPTS + 1):
+            try:
+                os.replace(temporary, target)
+                break
+            except PermissionError:
+                if attempt == _REPLACE_ATTEMPTS:
+                    raise
+                time.sleep(_REPLACE_DELAY_S)
+    finally:
+        temporary.unlink(missing_ok=True)
+    # A marker from an earlier timed-out build no longer applies.
+    target.with_name(target.name + ".skip").unlink(missing_ok=True)
 
 
 def expected_preview_filenames(

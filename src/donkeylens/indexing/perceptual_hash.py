@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 from ..i18n import _
-from ..utils.preview_render import render_preview
+from ..utils.preview_render import flatten_to_rgb, render_preview
 from .exact_duplicates import FileIdentity
 from .image_utils import is_video_file
 
@@ -89,6 +89,8 @@ def perceptual_hash(
 
 def perceptual_hash_image(image: Image.Image) -> int:
     """Return the 63-bit DCT hash of an already oriented image."""
+    if image.has_transparency_data:
+        image = flatten_to_rgb(image)
     gray = image.convert("L")
     try:
         reduced = gray.resize((_SIZE, _SIZE), Image.Resampling.LANCZOS)

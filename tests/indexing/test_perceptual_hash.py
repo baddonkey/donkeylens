@@ -92,3 +92,22 @@ def test_perceptual_hash_preview_below_hash_resolution_uses_original(tmp_path: P
 
     # Assert
     assert result.value == perceptual_hash(original).value
+
+
+def test_perceptual_hash_image_ignores_colours_hidden_by_transparency() -> None:
+    # Arrange — same visible scene, different colours under transparent pixels
+    scene = _scene().convert("RGBA")
+    mask = Image.new("L", scene.size, 255)
+    mask.paste(0, (0, 0, scene.width // 2, scene.height // 2))
+    images = []
+    for hidden in ("black", "yellow"):
+        image = Image.new("RGBA", scene.size, hidden)
+        image.paste(scene, mask=mask)
+        image.putalpha(mask)
+        images.append(image)
+
+    # Act
+    hashes = {perceptual_hash_image(image) for image in images}
+
+    # Assert
+    assert len(hashes) == 1
