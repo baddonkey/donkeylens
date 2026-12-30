@@ -1,4 +1,4 @@
-"""Publish DonkeyLens installers from GitHub Actions without building locally."""
+"""Publish DonkeyLens installers from GitHub Actions, and the videos, without building locally."""
 
 from __future__ import annotations
 
@@ -8,8 +8,12 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_videos import add_video_option, check_replacements, collect_videos  # noqa: E402
 
 REPO = "baddonkey/donkeylens"
 PACKAGES = {
@@ -83,7 +87,9 @@ class ReleaseAll:
         return merged, tree, run
 
     @staticmethod
-    def prepare_assets(stage: Path, version: str, tree: str) -> dict[Path, str]:
+    def prepare_assets(
+        stage: Path, version: str, tree: str, videos: Sequence[Path],
+    ) -> dict[Path, str]:
         installers: list[Path] = []
         for bundle, suffixes in PACKAGES.items():
             directory = stage / bundle
@@ -100,9 +106,9 @@ class ReleaseAll:
                     raise RuntimeError(f"Invalid installer: {name}")
                 installers.append(path)
         assets = {}
-        for path in sorted(installers, key=lambda installer: installer.name):
-            with path.open("rb") as installer:
-                assets[path] = hashlib.file_digest(installer, "sha256").hexdigest()
+        for path in sorted([*installers, *videos], key=lambda asset: asset.name):
+            with path.open("rb") as asset:
+                assets[path] = hashlib.file_digest(asset, "sha256").hexdigest()
         manifest = stage / CHECKSUMS
         checksums = "".join(f"{digest}  {path.name}\n" for path, digest in assets.items())
         manifest.write_bytes(checksums.encode("ascii"))
@@ -123,7 +129,9 @@ class ReleaseAll:
             raise RuntimeError(f"Uploaded asset names, states or SHA-256 digests do not match for {tag}")
 
     @classmethod
-    def publish(cls, version: str, merged: str, tree: str, run: str) -> None:
+    def publish(
+        cls, version: str, merged: str, tree: str, run: str, videos: Sequence[Path] = (),
+    ) -> None:
         tag = f"v{version}"
         tags = cls.gh(
             "api", f"repos/{REPO}/git/matching-refs/tags/{tag}", "--jq", ".[].ref",
@@ -135,10 +143,14 @@ class ReleaseAll:
             raise RuntimeError(f"{tag} already has a tag or release (possibly a draft); refusing to overwrite it")
         with TemporaryDirectory(prefix="donkeylens-release-") as directory:
             stage = Path(directory)
+            print("Collecting the videos; this may take several minutes.", flush=True)
+            video_directory = stage / "videos"
+            video_directory.mkdir()
+            video_files = collect_videos(REPO, video_directory, videos, cls.gh)
             print(f"Downloading run {run}; this may take several minutes.", flush=True)
             cls.gh("run", "download", run, "--repo", REPO, "--pattern", "packages-*",
                    "--dir", directory, capture=False)
-            assets = cls.prepare_assets(stage, version, tree)
+            assets = cls.prepare_assets(stage, version, tree, video_files)
             cls.gh(
                 "release", "create", tag, "--repo", REPO, "--draft", "--target", merged,
                 "--title", f"DonkeyLens {version}", "--generate-notes", capture=False,
@@ -156,15 +168,17 @@ class ReleaseAll:
         parser.add_argument("version", help="Release version, e.g. 2.0.2")
         parser.add_argument("--pr", required=True, type=int, help="Merged release PR number")
         parser.add_argument("--run", type=int, help="Override the Native Packages workflow run ID")
-        parser.add_argument("--publish", action="store_true", help="Download, verify, and publish the installers")
+        parser.add_argument("--publish", action="store_true", help="Download, verify, and publish the installers and videos")
+        add_video_option(parser)
         args = parser.parse_args()
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", args.version):
             parser.error("version must use MAJOR.MINOR.PATCH")
         try:
+            check_replacements(args.video)
             merged, tree, run = cls.release_source(args.pr, args.version, args.run)
             print(f"DonkeyLens {args.version}: PR #{args.pr}, commit {merged}, package run {run}", flush=True)
             if args.publish:
-                cls.publish(args.version, merged, tree, run)
+                cls.publish(args.version, merged, tree, run, args.video)
             else:
                 print("Preview only: no files downloaded or releases changed. Add --publish to proceed.")
         except subprocess.CalledProcessError as error:
