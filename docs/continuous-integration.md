@@ -99,10 +99,19 @@ python scripts\release_all.py 2.0.2 --pr 200 --publish
 Replace the example version and PR number. The first command checks CI and lists
 the selected run without downloading or publishing anything. The second downloads
 all six installers, checks that each bundle records the exact merged source
-tree, and uploads them and `SHA256SUMS.txt` to a new draft. It verifies all
-GitHub asset digests before marking the release as latest. It never replaces
-existing releases or tags. If an upload or verification fails, inspect the
+tree, and uploads them, the two videos and `SHA256SUMS.txt` to a new draft. It
+verifies all GitHub asset digests before marking the release as latest. It never
+replaces existing releases or tags. If an upload or verification fails, inspect the
 unpublished draft before deleting it or completing it manually.
+
+The README links to `donkeylens-reel.mp4` and `donkeylens-training.mp4` in the
+latest release, so every release must include both. `release_all.py` and
+`release_windows.py --stage publish` copy them from the current latest release.
+To publish a new version of a video, add `--video <path>`, once per file:
+
+```powershell
+python scripts\release_all.py 2.0.2 --pr 200 --publish --video build\product-reel\donkeylens-reel.mp4
+```
 
 If the PR artifacts expired, lack source-tree metadata, or do not match the
 merge, dispatch `Native Packages` against a ref pointing to the release commit.

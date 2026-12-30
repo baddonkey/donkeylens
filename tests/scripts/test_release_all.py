@@ -17,6 +17,7 @@ from scripts.release_all import ReleaseAll
         ("missing", "Unexpected installers"),
         ("digest", "SHA-256 digests do not match"),
         ("target", "is not a draft pinned"),
+        ("video", "has no donkeylens-training.mp4"),
     ],
 )
 def test_publish_ci_installers_requires_complete_verified_assets(
@@ -55,6 +56,12 @@ def test_publish_ci_installers_requires_complete_verified_assets(
             return merged if "/git/ref/tags/" in args[1] else ""
         assert args[0] == "release"
         operation = args[1]
+        if operation == "download":
+            assert "create" not in release_actions
+            names = [args[i + 1] for i, value in enumerate(args) if value == "--pattern"]
+            for name in names[:1] if failure == "video" else names:
+                (Path(args[args.index("--dir") + 1]) / name).write_bytes(name.encode("ascii"))
+            return ""
         release_actions.append(operation)
         if operation == "create":
             assert "--draft" in args
@@ -82,13 +89,14 @@ def test_publish_ci_installers_requires_complete_verified_assets(
         with pytest.raises(RuntimeError, match=message):
             ReleaseAll.publish(version, merged, tree, "1234")
         assert "edit" not in release_actions
-        if failure in ("stale", "missing"):
+        if failure in ("stale", "missing", "video"):
             assert "create" not in release_actions
     else:
         ReleaseAll.publish(version, merged, tree, "1234")
         assert release_actions[-1] == "edit"
         manifest = uploaded.pop("SHA256SUMS.txt").decode("ascii").splitlines()
-        assert len(uploaded) == 6
+        assert len(uploaded) == 8
+        assert {"donkeylens-reel.mp4", "donkeylens-training.mp4"} <= uploaded.keys()
         assert manifest == [
             f"{hashlib.sha256(payload).hexdigest()}  {name}"
             for name, payload in sorted(uploaded.items())

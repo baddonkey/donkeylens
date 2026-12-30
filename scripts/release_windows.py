@@ -12,11 +12,13 @@ Prepare-PR stage (default):
 Publish stage (``--stage publish``):
 1. Build Windows artifacts via ``scripts/build_windows.py``.
 2. Create and push an annotated git tag ``v<version>``.
-3. Create a GitHub release and upload Windows binaries.
+3. Create a GitHub release and upload the Windows binaries and the videos.
 
 Uploaded assets:
     - dist/donkeylens-<version>-windows.msi
     - dist/donkeylens-<version>-windows.zip (zipped onedir bundle)
+    - donkeylens-reel.mp4 and donkeylens-training.mp4, copied from the latest
+      release unless ``--video`` provides a new version
 
 Usage:
     python scripts/release_windows.py patch
@@ -34,10 +36,13 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from collections.abc import Sequence
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gen_version_info import write_version_info  # noqa: E402
+from release_videos import add_video_option, collect_videos  # noqa: E402
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -271,6 +276,7 @@ def create_release(
     version: str,
     msi: Path,
     bundle_zip: Path,
+    videos: Sequence[Path],
 ) -> None:
     if not msi.exists():
         raise ShellError(f"Missing expected MSI artifact: {msi}")
@@ -305,6 +311,7 @@ def create_release(
             f"Release v{version}",
             str(msi),
             str(bundle_zip),
+            *map(str, videos),
         ]
     )
 
@@ -337,6 +344,7 @@ def parse_args() -> argparse.Namespace:
         default="baddonkey/donkeylens",
         help="GitHub repository in owner/repo format",
     )
+    add_video_option(parser)
     return parser.parse_args()
 
 
@@ -399,26 +407,33 @@ def main() -> int:
                 "Merge the release PR first."
             )
 
-        build_windows()
-        msi = REPO_ROOT / "dist" / f"donkeylens-{version}-windows.msi"
-        bundle_zip = create_zip_bundle(version)
+        with TemporaryDirectory(prefix="donkeylens-videos-") as directory:
+            # Before the build, so that a missing video stops the release early.
+            videos = collect_videos(
+                args.repo, Path(directory), args.video, lambda *cmd: run(["gh", *cmd])
+            )
+            build_windows()
+            msi = REPO_ROOT / "dist" / f"donkeylens-{version}-windows.msi"
+            bundle_zip = create_zip_bundle(version)
 
-        create_and_push_tag(tag)
-        create_release(
-            repo=args.repo,
-            tag=tag,
-            version=version,
-            msi=msi,
-            bundle_zip=bundle_zip,
-        )
+            create_and_push_tag(tag)
+            create_release(
+                repo=args.repo,
+                tag=tag,
+                version=version,
+                msi=msi,
+                bundle_zip=bundle_zip,
+                videos=videos,
+            )
 
         print("\nRelease completed successfully.")
         print(f"Tag        : {tag}")
         print(f"MSI        : {msi}")
         print(f"ZIP bundle : {bundle_zip}")
+        print(f"Videos     : {', '.join(video.name for video in videos)}")
         print(f"URL        : https://github.com/{args.repo}/releases/tag/{tag}")
         return 0
-    except ShellError as exc:
+    except (OSError, RuntimeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 

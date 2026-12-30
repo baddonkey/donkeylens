@@ -36,6 +36,8 @@ Accepted values:
      - `python scripts/release_all.py <resolved-version> --pr <PR number>`
    - After the user approves going live, publish:
      - `python scripts/release_all.py <resolved-version> --pr <PR number> --publish`
+   - The videos linked in the README are copied from the latest release. If the user has
+     a new version of one, add `--video <path>` to both commands, once per file.
    - The version must be explicit (`x.y.z`), not `patch/minor/major`.
    - If artifacts are missing, expired, or do not match, follow
      [Native Installer Builds](../../../docs/continuous-integration.md#native-installer-builds).
