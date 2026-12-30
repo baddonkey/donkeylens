@@ -16,6 +16,8 @@ collections on Windows, macOS, and Linux.
 **Videos:** [Highlights reel (MP4, 90 MB)](https://github.com/baddonkey/donkeylens/releases/download/v2.1.1/donkeylens-reel.mp4) ·
 [Training video (MP4, 405 MB)](https://github.com/baddonkey/donkeylens/releases/download/v2.1.1/donkeylens-training.mp4)
 
+*Both videos include photographs by © Giles Laurent, gileslaurent.com, and are licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
+
 ## What it does
 
 - **Search metadata:** Search EXIF, IPTC, XMP, and other embedded metadata with full-text and [structured tag, description, date, format, and folder filters](docs/user-manual.md#6-searching).
